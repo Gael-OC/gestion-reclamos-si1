@@ -19,9 +19,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Origen de los datos. "memoria" funciona sin PostgreSQL y se reinicia con el
-    # servidor; "sql" queda reservado para los repositorios con PostgreSQL.
+    # servidor; "sql" guarda los datos en PostgreSQL.
     almacenamiento: Literal["memoria", "sql"] = "memoria"
-    # Carga usuarios y reclamos ficticios al iniciar con almacenamiento en memoria.
+    # Carga datos ficticios. En modo SQL solo se siembra si la base no tiene usuarios.
     cargar_datos_demo: bool = False
     contrasena_demo: SecretStr | None = Field(default=None, min_length=16)
 

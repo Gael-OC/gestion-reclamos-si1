@@ -21,7 +21,7 @@
 El token dura 8 horas (`JWT_MINUTOS_EXPIRACION`). No hay renovación ni cierre
 de sesión en el servidor: para salir, el frontend descarta el token.
 
-### Usuarios de demostración (solo almacenamiento en memoria)
+### Usuarios de demostración
 
 Para cargar estos usuarios, define `CARGAR_DATOS_DEMO=true` y
 `CONTRASENA_DEMO` en `backend/.env`. Todos usan esa contraseña.
@@ -36,7 +36,8 @@ Para cargar estos usuarios, define `CARGAR_DATOS_DEMO=true` y
 
 Se cargan además 13 reclamos ficticios con fechas relativas al día actual, de
 modo que siempre hay casos en plazo, por vencer, vencidos, cerrados y anulados.
-Los datos se pierden al reiniciar el servidor.
+En memoria se reinician con el servidor. En modo SQL se cargan únicamente
+cuando la tabla de usuarios está vacía y se conservan entre reinicios.
 
 ## Endpoints
 
@@ -163,33 +164,12 @@ estándar: `detail` es una lista con la ubicación y el mensaje de cada campo.
 
 ### Base de datos
 
-El backend ya funciona con repositorios en memoria. Para conectarlo a PostgreSQL
-no hay que tocar servicios ni routers:
-
-1. Definir el modelo lógico y los modelos SQLAlchemy en `backend/app/models/`,
-   importarlos en `app/models/__init__.py` y generar la migración con Alembic.
-2. Implementar las interfaces de `backend/app/repositories/base.py`
-   (`UsuarioRepository`, `ReclamoRepository`, `EventoRepository`), por ejemplo en
-   `app/repositories/sql/`, convirtiendo entre modelos y las entidades de
-   `app/domain/entidades.py`.
-3. En `app/api/deps.py` (`get_repositorios`), crear esos repositorios con la
-   sesión de `app.db.session.get_db` cuando `ALMACENAMIENTO=sql`, y quitar el
-   `NotImplementedError` de `app/main.py`.
-
-Datos que necesita el backend (los nombres de columnas los decide el equipo de BD):
-
-- **Usuario**: nombre, correo único, rol, hash de contraseña, activo.
-- **Reclamo**: folio único, datos del consumidor (nombre, RUT, correo, teléfono),
-  empresa (nombre, RUT), categoría, descripción, canal, estado, funcionario
-  asignado (FK opcional), registrado por (FK), fecha de ingreso, fecha límite,
-  fecha de cierre, resultado, fecha de actualización.
-- **Evento de seguimiento**: reclamo (FK), tipo, fecha, usuario (FK), detalle,
-  estado anterior y nuevo, funcionario anterior y nuevo. Es un historial de solo
-  inserción: sirve para trazabilidad y para KPI de tiempos por estado.
-
-Las consultas que necesita `buscar` están en `FiltroReclamos`: filtros por
-estado, funcionario, sin asignar, visibilidad del funcionario, rango de fecha
-límite y texto. Conviene indexar `estado`, `funcionario_id` y `fecha_limite`.
+Para usar PostgreSQL, configura `DATABASE_URL`, aplica las migraciones y define
+`ALMACENAMIENTO=sql`, como se indica en el [README](../../README.md).
+`repositories/postgres.py` implementa las interfaces para usuarios, reclamos
+y eventos. Una asignación o un cambio de estado se guarda en la misma
+transacción que su evento de seguimiento. El modo de almacenamiento conserva
+las mismas rutas, formatos y permisos.
 
 ### Power BI
 

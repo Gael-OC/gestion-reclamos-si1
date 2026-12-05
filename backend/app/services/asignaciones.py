@@ -14,11 +14,11 @@ class ServicioAsignaciones(Servicio):
     ) -> Reclamo:
         permisos.exigir_rol(actor, Rol.ADMINISTRADOR, Rol.SUPERVISOR)
         reclamos = ServicioReclamos(self.repos, self.reloj, self.settings)
-        reclamo = reclamos.obtener(reclamo_id, actor)
+        reclamo = reclamos.obtener(reclamo_id, actor, bloquear=True)
         if not reclamo.estado.es_activo:
             raise Conflicto(f"El reclamo está {reclamo.estado} y no admite asignaciones.")
 
-        funcionario = self.repos.usuarios.obtener(funcionario_id)
+        funcionario = self.repos.usuarios.obtener(funcionario_id, bloquear=True)
         if funcionario is None or funcionario.rol != Rol.FUNCIONARIO or not funcionario.activo:
             raise ReglaNegocio("El destinatario debe ser un funcionario activo.")
         if reclamo.funcionario_id == funcionario.id:

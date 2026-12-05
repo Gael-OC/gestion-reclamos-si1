@@ -35,8 +35,10 @@ class CriteriosListado:
 class ServicioReclamos(Servicio):
     # ---- Consultas -------------------------------------------------------------
 
-    def obtener(self, reclamo_id: int, usuario: Usuario) -> Reclamo:
-        return permisos.exigir_visible(usuario, self.repos.reclamos.obtener(reclamo_id))
+    def obtener(self, reclamo_id: int, usuario: Usuario, *, bloquear: bool = False) -> Reclamo:
+        return permisos.exigir_visible(
+            usuario, self.repos.reclamos.obtener(reclamo_id, bloquear=bloquear)
+        )
 
     def listar(self, criterios: CriteriosListado, usuario: Usuario) -> tuple[list[Reclamo], int]:
         filtro = self.filtro_base(usuario)
@@ -155,7 +157,7 @@ class ServicioReclamos(Servicio):
     # ---- Apoyo -----------------------------------------------------------------
 
     def _operable(self, reclamo_id: int, usuario: Usuario) -> Reclamo:
-        reclamo = self.obtener(reclamo_id, usuario)
+        reclamo = self.obtener(reclamo_id, usuario, bloquear=True)
         permisos.exigir_operable(usuario, reclamo)
         if not reclamo.estado.es_activo:
             raise Conflicto(f"El reclamo está {reclamo.estado} y no admite cambios.")

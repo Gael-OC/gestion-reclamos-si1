@@ -38,8 +38,8 @@ compose.yaml PostgreSQL para desarrollo local
 - Python 3.12, 3.13 o 3.14 con pip y soporte para entornos virtuales.
 - Docker con Docker Compose para usar PostgreSQL. El motor de Docker debe estar iniciado.
 
-No se necesita Power BI para ejecutar esta base. Frontend y backend funcionan
-sin iniciar PostgreSQL: por ahora la API guarda los datos en memoria.
+No se necesita Power BI para ejecutar la aplicación. Puedes usar la API en
+memoria o habilitar PostgreSQL para conservar los datos entre reinicios.
 
 ## Instalación y ejecución local
 
@@ -60,7 +60,7 @@ valor nuevo con `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 
 ### 2. PostgreSQL — desde la raíz, cuando se necesite
 
-Define `POSTGRES_PASSWORD` en el `.env` de la raíz. Para conectar Alembic, define
+Define `POSTGRES_PASSWORD` en el `.env` de la raíz. Para conectar la API y Alembic, define
 `DATABASE_URL` en `backend/.env` con el mismo usuario, contraseña, puerto y base.
 Usa el formato `postgresql+psycopg://USUARIO:CONTRASENA@127.0.0.1:PUERTO/BASE`
 y codifica los caracteres especiales de la contraseña para la URL.
@@ -72,8 +72,8 @@ docker compose ps
 ```
 
 La base queda en `127.0.0.1:5432` y sus datos persisten en un volumen local.
-Compose prepara PostgreSQL; las tablas se incorporan mediante las migraciones
-del proyecto. La estructura inicial aún no incluye tablas de negocio.
+Compose prepara PostgreSQL. Las migraciones crean las tablas y los catálogos
+de roles y estados que necesita la API.
 Si el puerto está ocupado, cambia `POSTGRES_PORT` y `DATABASE_URL`.
 Las variables `POSTGRES_*` se aplican al crear un volumen vacío; cambiarlas
 después no cambia usuarios ni contraseñas existentes.
@@ -109,9 +109,9 @@ Abre entonces [http://127.0.0.1:5174](http://127.0.0.1:5174).
 
 #### Probar el flujo interno conectado a la API
 
-Inicia el backend según la sección 4 con `ALMACENAMIENTO=memoria`,
-`CARGAR_DATOS_DEMO=true` y la contraseña local `CONTRASENA_DEMO` definida en
-`backend/.env`. Configura Vite desde `frontend/`:
+Inicia el backend según la sección 4 en modo memoria o PostgreSQL. Para probar
+con las cuentas de ejemplo, habilita `CARGAR_DATOS_DEMO` y configura su
+contraseña local. Configura Vite desde `frontend/`:
 
 ```bash
 VITE_API_URL=/api/v1 npm run dev
@@ -203,8 +203,8 @@ responder `{"status":"ok"}`. La documentación automática está en
 [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 `/health` comprueba el servidor, sin consultar la base de datos.
 
-La API usa almacenamiento en memoria y parte sin usuarios. Para probar el flujo
-con datos ficticios, configura `CARGAR_DATOS_DEMO=true` y una `CONTRASENA_DEMO` propia
+Por defecto la API arranca en memoria. Para probar el flujo con datos ficticios,
+configura `CARGAR_DATOS_DEMO=true` y una `CONTRASENA_DEMO` propia
 de al menos 16 caracteres en `backend/.env`. En `/docs`, inicia sesión con
 `supervisor@reclamos.test`, copia el `access_token` y pégalo en **Authorize**.
 Los demás usuarios, endpoints y reglas de plazo están en
@@ -213,6 +213,24 @@ Los demás usuarios, endpoints y reglas de plazo están en
 Si se omite `JWT_SECRET`, el backend genera una clave por proceso y las sesiones
 se invalidan al reiniciar. Para conservarlas o usar varios procesos, configura
 una clave propia de al menos 32 caracteres en `backend/.env`.
+
+#### Usar PostgreSQL para conservar los datos
+
+Con PostgreSQL iniciado según la sección 2, define `DATABASE_URL` y
+`ALMACENAMIENTO=sql` en `backend/.env`. Aplica las migraciones desde `backend/`,
+con el entorno virtual activo, antes de iniciar Uvicorn:
+
+```bash
+python -m alembic upgrade head
+python -m alembic check
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Para probar en una base local vacía, habilita la carga de ejemplo antes del
+primer inicio. La carga SQL solo inserta estas cuentas y reclamos cuando
+la tabla de usuarios está vacía. Los reinicios conservan las cuentas, los
+reclamos y su seguimiento; mantén también `JWT_SECRET` si quieres conservar
+las sesiones. El portal del cliente y Power BI se integran por separado.
 
 ### 5. Verificaciones locales
 
@@ -240,13 +258,15 @@ python -m scripts.exportar_openapi
 `exportar_openapi` actualiza `docs/api/openapi.json`; ejecutarlo al cambiar
 endpoints o esquemas e incluir el archivo en el pull request.
 
-`heads` lista las revisiones disponibles; la estructura inicial aún no incluye
-ninguna. Al cambiar el modelo de datos, agregar y revisar las migraciones
-correspondientes. Para aplicar las revisiones disponibles, con PostgreSQL
-iniciado y desde `backend/`:
+`heads` lista las revisiones disponibles. Al cambiar el modelo de datos,
+agrega y revisa la migración correspondiente y ejecuta `alembic check` contra
+una base migrada. Las pruebas de PostgreSQL se habilitan con
+`TEST_DATABASE_URL` en el entorno. Usa una base local de pruebas y una
+cuenta con permisos para crear esquemas. Cada prueba crea y elimina su propio
+esquema. Con esa variable configurada, desde `backend/`:
 
 ```bash
-python -m alembic upgrade head
+python -m unittest discover -s tests -p 'test_persistencia_postgres.py' -v
 ```
 
 ## Cómo trabajar con ramas
@@ -310,14 +330,12 @@ El repositorio incluye el panel operativo y dos composiciones de indicadores con
 datos de prueba; las otras vistas siguen siendo provisionales. También incluye
 `/health`, configuración de PostgreSQL y Alembic, verificaciones y documentación.
 
-El backend incluye una base por capas con login JWT y roles, registro y
-seguimiento de reclamos, asignación de funcionarios, gestiones, flujo de estados
-y control de plazos, con pruebas automáticas. Los datos se guardan en memoria
-mediante repositorios intercambiables: falta el modelo de datos en PostgreSQL
-(tablas, migraciones y repositorios SQL), la integración del frontend con la API
-y los seis KPI en Power BI. Los contratos son una propuesta descrita en
-[docs/api/README.md](docs/api/README.md).
-Actualizar esta sección a medida que el equipo avance.
+El backend incluye login JWT, reclamos, asignaciones, historial y control de
+plazos. Los datos se guardan en memoria o en PostgreSQL mediante repositorios
+intercambiables. El frontend interno ya consume el login, la bandeja, la ficha
+y la asignación. Quedan por conectar las demás gestiones del funcionario,
+el portal del cliente y los seis KPI en Power BI. Los contratos propuestos
+están en [docs/api/README.md](docs/api/README.md).
 
 El equipo debe confirmar los contratos API, modelo de datos, roles, reglas de
 plazos, definición de KPI, identidad visual y reparto de módulos. Estas

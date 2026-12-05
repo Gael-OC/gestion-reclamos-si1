@@ -37,7 +37,7 @@ class UsuarioRepositoryMemoria:
     def __init__(self, almacen: AlmacenMemoria) -> None:
         self._a = almacen
 
-    def obtener(self, usuario_id: int) -> Usuario | None:
+    def obtener(self, usuario_id: int, *, bloquear: bool = False) -> Usuario | None:
         with self._a.bloqueo:
             usuario = self._a.usuarios.get(usuario_id)
             return replace(usuario) if usuario else None
@@ -74,7 +74,7 @@ class ReclamoRepositoryMemoria:
     def __init__(self, almacen: AlmacenMemoria) -> None:
         self._a = almacen
 
-    def obtener(self, reclamo_id: int) -> Reclamo | None:
+    def obtener(self, reclamo_id: int, *, bloquear: bool = False) -> Reclamo | None:
         with self._a.bloqueo:
             reclamo = self._a.reclamos.get(reclamo_id)
             return replace(reclamo) if reclamo else None

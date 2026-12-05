@@ -1,6 +1,6 @@
 """Dependencias compartidas por los routers: datos, servicios y usuario autenticado."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -10,9 +10,11 @@ from app.api.presentacion import Presentador
 from app.core.config import Settings
 from app.core.errores import NoAutenticado
 from app.core.reloj import Reloj
+from app.db.session import get_db
 from app.domain.entidades import Usuario
 from app.domain.enums import Rol
 from app.repositories.base import Repositorios
+from app.repositories.postgres import repositorios_sql
 from app.services import permisos
 from app.services.asignaciones import ServicioAsignaciones
 from app.services.auth import ServicioAuth
@@ -32,17 +34,17 @@ def get_reloj(request: Request) -> Reloj:
     return request.app.state.reloj
 
 
-def get_repositorios(request: Request) -> Repositorios:
-    """Punto único donde se decide el origen de los datos.
+def get_repositorios(request: Request) -> Iterator[Repositorios]:
+    """La autenticación, los servicios y el presentador comparten una transacción."""
+    if get_settings(request).almacenamiento == "memoria":
+        yield request.app.state.almacen.repositorios()
+    else:
+        with get_db(request.app.state.crear_sesion) as sesion:
+            yield repositorios_sql(sesion)
 
-    Con almacenamiento "sql", esta función debe crear los repositorios a partir de
-    una sesión (ver `app.db.session.get_db`) y confirmar la transacción al final de
-    la solicitud. Los servicios y routers no cambian.
-    """
-    return request.app.state.almacen.repositorios()
 
-
-Repos = Annotated[Repositorios, Depends(get_repositorios)]
+# Confirma la transacción antes de enviar una respuesta exitosa al cliente.
+Repos = Annotated[Repositorios, Depends(get_repositorios, scope="function")]
 RelojDep = Annotated[Reloj, Depends(get_reloj)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 

@@ -1,9 +1,7 @@
 """Interfaces de acceso a datos.
 
-Los servicios dependen solo de estas interfaces. Hoy existe una implementación en
-memoria (`memoria.py`); la implementación con PostgreSQL debe cumplir los mismos
-métodos (por ejemplo, en `repositories/sql/`) usando los modelos de `app.models`
-y convirtiéndolos a las entidades de `app.domain`.
+Los servicios dependen de las mismas interfaces con los repositorios en memoria
+y PostgreSQL. Los repositorios SQL traducen las filas a entidades de dominio.
 """
 
 from collections.abc import Sequence
@@ -37,7 +35,7 @@ class FiltroReclamos:
 
 
 class UsuarioRepository(Protocol):
-    def obtener(self, usuario_id: int) -> Usuario | None: ...
+    def obtener(self, usuario_id: int, *, bloquear: bool = False) -> Usuario | None: ...
 
     def obtener_por_correo(self, correo: str) -> Usuario | None: ...
 
@@ -51,7 +49,9 @@ class UsuarioRepository(Protocol):
 
 
 class ReclamoRepository(Protocol):
-    def obtener(self, reclamo_id: int) -> Reclamo | None: ...
+    def obtener(self, reclamo_id: int, *, bloquear: bool = False) -> Reclamo | None:
+        """Permite bloquear la fila en SQL antes de validar y modificar el reclamo."""
+        ...
 
     def buscar(self, filtro: FiltroReclamos) -> tuple[list[Reclamo], int]:
         """Devuelve la página pedida y el total de coincidencias sin paginar."""

@@ -1,4 +1,4 @@
-"""Datos ficticios para desarrollar e integrar sin PostgreSQL.
+"""Datos ficticios para probar el flujo interno.
 
 Personas, empresas y casos son inventados; no representan información de SERNAC.
 Las fechas se calculan desde el día actual para que siempre existan reclamos en
@@ -12,7 +12,7 @@ from app.core.reloj import Reloj
 from app.core.seguridad import hashear_contrasena
 from app.domain.entidades import EventoSeguimiento, Reclamo, Usuario
 from app.domain.enums import CanalIngreso, EstadoReclamo, Rol, TipoEvento
-from app.repositories.memoria import AlmacenMemoria
+from app.repositories.base import Repositorios
 from app.services.plazos import calcular_fecha_limite
 
 USUARIOS_DEMO = [
@@ -59,11 +59,10 @@ def _rut(cuerpo: int) -> str:
     return f"{digitos}-{dv}"
 
 
-def cargar_datos_demo(almacen: AlmacenMemoria, reloj: Reloj, settings: Settings) -> None:
+def cargar_datos_demo(repos: Repositorios, reloj: Reloj, settings: Settings) -> None:
     if settings.contrasena_demo is None:
         raise ValueError("Configura CONTRASENA_DEMO para cargar los usuarios de demostración.")
     hash_contrasena = hashear_contrasena(settings.contrasena_demo.get_secret_value())
-    repos = almacen.repositorios()
     usuarios = [
         repos.usuarios.crear(
             Usuario(id=0, nombre=nombre, correo=correo, rol=rol, hash_contrasena=hash_contrasena)

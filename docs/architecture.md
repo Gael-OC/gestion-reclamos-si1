@@ -27,17 +27,15 @@ flowchart LR
   solo lectura, preferentemente mediante vistas SQL. Esa cuenta, las vistas y
   los seis KPI se definirán después. No usar la cuenta de desarrollo en Power BI.
 
-El flujo futuro es navegador → API REST JSON → backend → PostgreSQL; la respuesta
+En modo SQL, el flujo es navegador → API REST JSON → backend → PostgreSQL; la respuesta
 regresa por la misma API. El navegador nunca se conecta directamente a la base.
 Los procesos frontend y backend se ejecutan en el equipo local; Compose solo
 levanta PostgreSQL, publicado en `127.0.0.1`, con un volumen persistente.
 
 ## Punto de partida del desarrollo
 
-La estructura inicial incluye `/health`, que comprueba el proceso HTTP y funciona
-sin PostgreSQL; no indica disponibilidad de la base. En esta base aún no hay
-tablas ni migraciones de negocio. El flujo interno puede consultar la API con
-almacenamiento en memoria.
+`/health` comprueba el proceso HTTP sin consultar la base. El flujo interno
+puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
 
 ## Base del backend (propuesta)
 
@@ -50,21 +48,21 @@ contrato, los roles, el flujo de estados y las reglas de plazo están en
 flowchart LR
     R["api/v1: routers"] --> S["services: reglas de negocio"]
     S --> I["repositories/base.py: interfaces"]
-    I --> M["memoria.py: datos demo (actual)"]
-    I -.-> Q["repositorios SQL + models (pendiente)"]
-    Q -.-> D[(PostgreSQL)]
+    I --> M["memoria.py"]
+    I --> Q["postgres.py + models"]
+    Q --> D[(PostgreSQL)]
 ```
 
 - **Autenticación:** JWT firmado con HS256 (PyJWT) y enviado como
   `Authorization: Bearer`. La clave se configura fuera de Git o se genera
   al iniciar el proceso. Las contraseñas se almacenan con scrypt. Los roles
   propuestos son administrador, supervisor y funcionario.
-- **Datos intercambiables:** los servicios dependen de las interfaces de
-  `repositories/base.py`. Hoy se usa la implementación en memoria. Los datos
-  ficticios se habilitan con una contraseña local para probar el flujo sin
-  PostgreSQL. El equipo de BD implementa los repositorios SQL con sus
-  modelos y migraciones; el único punto que cambia es `get_repositorios` en
-  `api/deps.py`. La sesión por solicitud ya está en `db/session.get_db`.
+- **Datos intercambiables:** los servicios dependen de `repositories/base.py`.
+  `ALMACENAMIENTO` selecciona los repositorios en memoria o PostgreSQL
+  en `api/deps.py`. En SQL, autenticación, operación e historial comparten
+  una transacción por solicitud. Los cambios se confirman antes de responder
+  y se revierten juntos si la operación falla. Las escrituras concurrentes
+  bloquean la fila del reclamo antes de validar el estado.
 - **Reglas de negocio:** `services/flujo_estados.py` (transiciones),
   `services/plazos.py` (cálculo puro de plazos), `services/permisos.py`
   (acceso por rol). La fecha límite se guarda al registrar el reclamo.
@@ -75,6 +73,23 @@ flowchart LR
   de `America/Santiago` (`core/reloj.py`, reemplazable en las pruebas).
 - **Contrato:** `docs/api/openapi.json` se regenera con
   `python -m scripts.exportar_openapi` para que el frontend genere tipos.
+
+### Persistencia del flujo interno (propuesta de implementación)
+
+La migración posterior a `cd41e207cc7d` agrega el folio único, el usuario
+registrador, el estado activo de la cuenta y los responsables anterior y
+nuevo de cada reasignación. Los reclamos conservan los datos informados al
+ingresar el caso, incluidos los nombres del consumidor y la empresa y la
+categoría. Las relaciones opcionales con los catálogos se mantienen para una
+homologación posterior. Las filas históricas sin folio ni registrador se
+preservan fuera de las consultas del flujo interno hasta esa homologación.
+La migración interpreta sus fechas de ingreso y cierre como fechas civiles
+de Chile. Los eventos previos se interpretan en UTC.
+
+La migración carga los perfiles y estados que usa la API. Cuando está
+habilitada, la carga de prueba inserta cuentas y reclamos en una base sin
+usuarios y conserva los datos al volver a iniciar la aplicación. Las nuevas
+gestiones se guardan como internas hasta acordar qué comparte el portal.
 
 ### Integración inicial del frontend interno (propuesta)
 
@@ -94,7 +109,6 @@ que sigue sujeto a revisión del equipo.
 
 El portal de clientes y las acciones que todavía requieren acuerdo conservan
 su modo de demostración, disponible cuando `VITE_API_URL` está vacía.
-La persistencia en PostgreSQL se incorpora en una tarea independiente.
 
 ## Base técnica elegida
 
@@ -119,8 +133,8 @@ y la [imagen oficial de PostgreSQL](https://hub.docker.com/_/postgres).
   contratos JSON, campos, identificadores y mecanismo de autenticación. La
   propuesta del backend está en [api/README.md](api/README.md).
 - Modelo de datos, roles, estados, reglas de plazos y asignación. El backend
-  propone roles, flujo de estados y plazos (20 días corridos, alerta a 3 días);
-  el modelo de datos sigue pendiente.
+  propone roles, flujo de estados y plazos (20 días corridos, alerta a 3 días).
+  Queda por acordar la homologación de catálogos y el contrato del portal.
 - Acceso síncrono a PostgreSQL con Psycopg como punto de partida; revisar si una
   necesidad concreta justifica otro enfoque.
 - Definición, fuentes y actualización de los seis KPI; vistas y permisos de lectura.

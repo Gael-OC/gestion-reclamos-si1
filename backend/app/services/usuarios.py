@@ -24,7 +24,7 @@ class ServicioUsuarios(Servicio):
         )
 
     def actualizar(self, usuario_id: int, datos: UsuarioActualizar, actor: Usuario) -> Usuario:
-        usuario = self.repos.usuarios.obtener(usuario_id)
+        usuario = self.repos.usuarios.obtener(usuario_id, bloquear=True)
         if usuario is None:
             raise NoEncontrado("Usuario no encontrado.")
         cambios = datos.model_dump(exclude_unset=True, exclude_none=True)
