@@ -175,8 +175,8 @@ export function casoDeFuncionaria(id: string): DetalleReclamo | null {
     empresa: caso.empresa,
     mercado: caso.mercado,
     comuna: 'La Serena',
-    consumidor: 'Consumidor de prueba',
-    relato: 'Relato del consumidor (dato de prueba).',
+    consumidor: 'Consumidor sin identificar',
+    relato: 'No hay una descripción registrada.',
     estado: caso.estado,
     responsableId: 'camila-rojas',
     responsable: NOMBRE,
@@ -196,12 +196,13 @@ export const MI_MES = {
   resolucion: [18.2, 17.5, 16.9, 16.0, 15.2],
 }
 
-export type Resultado = 'total' | 'parcial' | 'sin_solucion'
+export type Resultado = 'total' | 'parcial' | 'sin_solucion' | 'sin_respuesta'
 
 export const RESULTADOS: Record<Resultado, string> = {
   total: 'Solución total',
   parcial: 'Solución parcial',
   sin_solucion: 'Sin solución',
+  sin_respuesta: 'Sin respuesta',
 }
 
 type Cerrado = {
@@ -299,11 +300,11 @@ function casoCerrado(caso: (typeof CERRADOS)[number]): DetalleReclamo {
   return {
     id: caso.id,
     asunto: caso.asunto,
-    empresa: 'Empresa de prueba',
+    empresa: 'Empresa sin registrar',
     mercado: 'Retail',
     comuna: 'Coquimbo',
-    consumidor: 'Consumidor de prueba',
-    relato: 'Relato del consumidor (dato de prueba).',
+    consumidor: 'Consumidor sin identificar',
+    relato: 'No hay una descripción registrada.',
     estado: 'cerrado',
     responsableId: 'camila-rojas',
     responsable: NOMBRE,

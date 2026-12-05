@@ -54,9 +54,6 @@ export function ClienteLayout() {
         </main>
         <footer className="flex flex-wrap justify-between gap-2 px-1 pb-2 text-caption text-ink-muted">
           <p>
-            Datos ficticios. Los registros se reinician al recargar la página.
-          </p>
-          <p>
             Proyecto académico UCN · Sin vinculación institucional con SERNAC
           </p>
         </footer>

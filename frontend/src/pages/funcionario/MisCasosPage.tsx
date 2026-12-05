@@ -131,7 +131,7 @@ export function MisCasosPage() {
             <span>
               <span className="block text-title">Mi mes</span>
               <span className="text-caption text-ink-muted">
-                Cierres de {mesActual()} · solo sus casos
+                Cierres de {mesActual()}
               </span>
             </span>
             <span className="grid size-9 shrink-0 place-items-center rounded-full border border-glass-rim bg-glass-strong transition-transform duration-300 ease-spring group-hover:translate-x-0.5">

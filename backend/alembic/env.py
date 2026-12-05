@@ -1,10 +1,11 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
+import app.models  # noqa: F401
 from app.core.config import settings
 from app.db.base import Base
 
-# Al crear modelos, importarlos desde app.models para registrar su metadata aquí.
+# Los modelos importados arriba registran las tablas en Base.metadata.
 target_metadata = Base.metadata
 
 

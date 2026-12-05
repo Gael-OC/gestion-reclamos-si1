@@ -149,7 +149,6 @@ export type UsuarioInterno = {
   correo: string
   perfil: 'supervisor' | 'funcionario'
   activo: boolean
-  casos?: number
 }
 
 const correo = (nombre: string) =>
@@ -177,7 +176,6 @@ export const USUARIOS_INTERNOS: UsuarioInterno[] = [
     correo: cuentaDe(persona.nombre) ?? correo(persona.nombre),
     perfil: 'funcionario' as const,
     activo: true,
-    casos: persona.activos,
   })),
   {
     id: 'pablo-rios',
@@ -185,7 +183,6 @@ export const USUARIOS_INTERNOS: UsuarioInterno[] = [
     correo: correo('Pablo Ríos'),
     perfil: 'funcionario',
     activo: false,
-    casos: 0,
   },
 ]
 
