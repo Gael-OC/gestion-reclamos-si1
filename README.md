@@ -92,13 +92,12 @@ npm ci
 npm run dev
 ```
 
-Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). La raíz abre `/login`,
-un espacio reservado con accesos de demo para cada perfil. Las vistas están
+Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). Sin `VITE_API_URL`,
+`/login` utiliza las cuentas locales de la demostración. Las vistas están
 diseñadas para escritorio: en pantallas de 1100 × 700 px o más caben en la
 ventana, y las listas largas se desplazan dentro de su isla. La tipografía parte
 de 13 px para el contenido y crece un 10 %, 20 % o 50 % en pantallas desde 1500,
-1800 y 2400 px de ancho. Mientras no exista el login, el perfil se deduce de la
-ruta (`/supervisor` o `/funcionario`).
+1800 y 2400 px de ancho.
 
 Si el puerto 5173 está ocupado, inicia Vite en otro puerto, por ejemplo:
 
@@ -107,6 +106,32 @@ npm run dev -- --port 5174
 ```
 
 Abre entonces [http://127.0.0.1:5174](http://127.0.0.1:5174).
+
+#### Probar el flujo interno conectado a la API
+
+Inicia el backend según la sección 4 con `ALMACENAMIENTO=memoria`,
+`CARGAR_DATOS_DEMO=true` y la contraseña local `CONTRASENA_DEMO` definida en
+`backend/.env`. Configura Vite desde `frontend/`:
+
+```bash
+VITE_API_URL=/api/v1 npm run dev
+```
+
+En PowerShell, usa `$env:VITE_API_URL = '/api/v1'` antes de `npm run dev`.
+También puedes fijar la variable en `frontend/.env.local` y reiniciar Vite.
+En desarrollo, Vite redirige `/api/v1` a `http://127.0.0.1:8000`. Para otra
+ubicación del backend, usa la URL completa con `/api/v1` y agrega el origen del
+frontend a `CORS_ORIGINS`. Para probar con `--port 5174`, conserva el proxy
+relativo o autoriza ese origen en el backend.
+
+Entra con `supervisor@reclamos.test` y la contraseña local. Abre un reclamo en
+**Bandeja**, revisa el seguimiento y asígnalo a un funcionario activo.
+Entra con la cuenta de ese funcionario para comprobar el reclamo en **Mis
+casos**. Las cuentas se documentan en [docs/api/README.md](docs/api/README.md).
+Para volver a las vistas del portal y al resto de las pantallas de demostración,
+ejecuta Vite sin definir `VITE_API_URL`.
+
+#### Rutas de la demostración
 
 | Ruta                            | Vista                                                     |
 | ------------------------------- | --------------------------------------------------------- |
@@ -128,7 +153,7 @@ Las rutas anteriores `/dashboard`, `/indicadores`, `/asignaciones` y
 `/configuracion` redirigen a sus equivalentes del supervisor, y
 `/reclamos/nuevo` a la Bandeja: los reclamos se ingresan desde el portal. Las
 acciones sobre reclamos se comparten entre perfiles mientras no se recargue la
-página (no hay backend conectado); las credenciales de demo están en
+página; las credenciales de demo están en
 [docs/architecture.md](docs/architecture.md).
 
 ### Capturas de los mockups para la presentación
@@ -150,8 +175,7 @@ Power BI; todavía no existe un informe conectado o incrustado. Las reglas y los
 contratos reales se acordarán con backend y analítica; estas pantallas solo
 presentan respuestas de ejemplo y filtran sus muestras locales.
 
-No hay formularios, autenticación ni llamadas a la API. Los tokens de la
-propuesta de sistema de diseño están en `src/styles/global.css` y los componentes
+Los tokens de la propuesta de sistema de diseño están en `src/styles/global.css` y los componentes
 compartidos iniciales son `Glass` (`components/ui/`) y `Backdrop`
 (`components/layout/`); la propuesta aún debe confirmarla el equipo.
 El fondo usa formas estáticas en CSS, sin WebGL. Los paneles principales tienen

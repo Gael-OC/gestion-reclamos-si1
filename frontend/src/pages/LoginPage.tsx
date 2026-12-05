@@ -8,6 +8,7 @@ import { PasswordField } from '@/features/auth/PasswordField'
 import { useAuth } from '@/features/auth/context'
 import { emailValido, inicioPorRol } from '@/features/auth/model'
 import { InformacionSernac } from '@/features/auth/InformacionSernac'
+import { apiConfigurada } from '@/services/api'
 
 export function LoginPage() {
   const { usuario, iniciarSesion } = useAuth()
@@ -84,14 +85,16 @@ export function LoginPage() {
             error={errores.password}
             toggleClassName="md:top-8"
           />
-          <div className="mt-2 flex justify-end">
-            <Link
-              to="/recuperar-acceso"
-              className="rounded-sm text-label text-brand underline-offset-4 hover:underline"
-            >
-              Recuperar acceso
-            </Link>
-          </div>
+          {!apiConfigurada && (
+            <div className="mt-2 flex justify-end">
+              <Link
+                to="/recuperar-acceso"
+                className="rounded-sm text-label text-brand underline-offset-4 hover:underline"
+              >
+                Recuperar acceso
+              </Link>
+            </div>
+          )}
         </div>
         {errores.acceso && (
           <p role="alert" className="text-caption text-danger">
@@ -108,15 +111,17 @@ export function LoginPage() {
           {ingresando ? 'Ingresando…' : 'Ingresar'}
         </Button>
       </form>
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-glass-rim pt-4 text-label sm:mt-6 sm:pt-5">
-        <span className="text-ink-muted">¿No tienes cuenta?</span>
-        <Link
-          to="/registro"
-          className="rounded-sm font-medium text-brand underline-offset-4 hover:underline"
-        >
-          Crear cuenta
-        </Link>
-      </div>
+      {!apiConfigurada && (
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-glass-rim pt-4 text-label sm:mt-6 sm:pt-5">
+          <span className="text-ink-muted">¿No tienes cuenta?</span>
+          <Link
+            to="/registro"
+            className="rounded-sm font-medium text-brand underline-offset-4 hover:underline"
+          >
+            Crear cuenta
+          </Link>
+        </div>
+      )}
     </AuthLayout>
   )
 }

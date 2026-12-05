@@ -22,6 +22,8 @@ import { ClienteReclamosPage } from '@/pages/ClienteReclamosPage'
 import { ClienteNuevoReclamoPage } from '@/pages/ClienteNuevoReclamoPage'
 import { ClienteDetallePage } from '@/pages/ClienteDetallePage'
 import { ClienteCuentaPage } from '@/pages/ClienteCuentaPage'
+import { apiConfigurada } from '@/services/api'
+import { RouterInterno } from './RouterInterno'
 
 const InicioPage = lazy(() =>
   import('@/pages/supervisor/InicioPage').then((m) => ({
@@ -83,6 +85,7 @@ function PortalAnterior() {
 }
 
 export function AppRouter() {
+  if (apiConfigurada) return <RouterInterno />
   return (
     <BrowserRouter>
       <AuthProvider>

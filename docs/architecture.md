@@ -35,9 +35,9 @@ levanta PostgreSQL, publicado en `127.0.0.1`, con un volumen persistente.
 ## Punto de partida del desarrollo
 
 La estructura inicial incluye `/health`, que comprueba el proceso HTTP y funciona
-sin PostgreSQL; no indica disponibilidad de la base. Todavía no hay tablas ni
-migraciones, y el frontend no realiza llamadas HTTP. Mantener esta documentación
-al día con los avances.
+sin PostgreSQL; no indica disponibilidad de la base. En esta base aún no hay
+tablas ni migraciones de negocio. El flujo interno puede consultar la API con
+almacenamiento en memoria.
 
 ## Base del backend (propuesta)
 
@@ -75,6 +75,26 @@ flowchart LR
   de `America/Santiago` (`core/reloj.py`, reemplazable en las pruebas).
 - **Contrato:** `docs/api/openapi.json` se regenera con
   `python -m scripts.exportar_openapi` para que el frontend genere tipos.
+
+### Integración inicial del frontend interno (propuesta)
+
+`VITE_API_URL` habilita las rutas internas que consumen el contrato publicado.
+El login y la restauración de sesión usan `/auth/login` y `/auth/me`.
+El JWT vive en `sessionStorage` mientras está vigente. El servidor valida el
+token y el rol en cada solicitud. La interfaz cierra la sesión al vencer el
+token o recibir un 401 de una consulta protegida.
+
+La bandeja consulta reclamos ingresados sin asignar. El listado y la ficha
+usan el ID numérico de la API para operar y muestran el folio al usuario.
+Supervisión y administración consultan la carga de funcionarios activos y
+registran asignaciones. Después de confirmar, el frontend vuelve a consultar
+la ficha y su historial. Funcionarios pueden consultar los casos que la API
+les permite ver. Los campos de las vistas internas se toman del contrato,
+que sigue sujeto a revisión del equipo.
+
+El portal de clientes y las acciones que todavía requieren acuerdo conservan
+su modo de demostración, disponible cuando `VITE_API_URL` está vacía.
+La persistencia en PostgreSQL se incorpora en una tarea independiente.
 
 ## Base técnica elegida
 

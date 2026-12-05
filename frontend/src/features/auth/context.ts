@@ -6,6 +6,7 @@ type ResultadoAcceso =
 
 type Auth = {
   usuario: Usuario | null
+  token?: string
   iniciarSesion: (email: string, password: string) => Promise<ResultadoAcceso>
   registrarCliente: (
     nombre: string,

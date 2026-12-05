@@ -1,6 +1,6 @@
 import { USUARIOS } from '@/features/perfiles/perfiles'
 
-export type Rol = 'cliente' | 'supervisor' | 'funcionario'
+export type Rol = 'cliente' | 'administrador' | 'supervisor' | 'funcionario'
 
 export type Usuario = {
   id: string
@@ -13,6 +13,10 @@ export type Usuario = {
 export type Cuenta = Usuario & { password: string }
 
 export const ROLES: Record<Rol, { nombre: string; descripcion: string }> = {
+  administrador: {
+    nombre: 'Administrador',
+    descripcion: 'Gestiona los reclamos y al equipo',
+  },
   cliente: {
     nombre: 'Cliente',
     descripcion: 'Ingresa y consulta tus reclamos',
@@ -67,6 +71,7 @@ export const CUENTAS_EJEMPLO: Cuenta[] = [
 ]
 
 export function inicioPorRol(rol: Rol) {
+  if (rol === 'administrador') return '/supervisor'
   return rol === 'cliente' ? '/portal' : USUARIOS[rol].inicio
 }
 
