@@ -30,16 +30,9 @@ export function RecuperarAccesoPage() {
       </span>
       <h1 className="text-display">Recupera tu acceso</h1>
       {solicitado ? (
-        <div role="status" className="mt-5 space-y-4">
-          <p className="text-body">
-            Solicitud preparada para{' '}
-            <span className="font-medium break-all">{email.trim()}</span>.
-          </p>
-          <p className="text-body text-ink-muted">
-            El envío del enlace y el cambio de contraseña requieren la conexión
-            con la API. Esta vista no envía correos.
-          </p>
-        </div>
+        <p role="status" className="mt-5 text-body text-ink-muted">
+          La recuperación de acceso no está disponible por el momento.
+        </p>
       ) : (
         <form noValidate onSubmit={enviar} className="mt-5 space-y-5">
           <p className="text-body text-ink-muted">
@@ -62,9 +55,6 @@ export function RecuperarAccesoPage() {
           <Button type="submit" variant="ink" className="w-full">
             Solicitar recuperación
           </Button>
-          <p className="text-caption text-ink-muted">
-            El envío de correos estará disponible al conectar la API.
-          </p>
         </form>
       )}
       <Link

@@ -12,6 +12,7 @@ export type EventoHistorial = {
   tipo: TipoEvento
   /** Pide antecedentes al consumidor: el portal lo muestra como solicitud. */
   solicitud?: boolean
+  sinRespuestaEmpresa?: boolean
 }
 
 export type DetalleReclamo = {
@@ -156,8 +157,8 @@ export function detalleReclamo(
     empresa: row.empresa,
     mercado: row.mercado,
     comuna: row.comuna,
-    consumidor: row.consumidor ?? 'Consumidor de prueba',
-    relato: row.descripcion ?? 'Relato del consumidor (dato de prueba).',
+    consumidor: row.consumidor ?? 'Consumidor sin identificar',
+    relato: row.descripcion ?? 'No hay una descripción registrada.',
     estado: row.estado,
     responsableId: row.responsableId,
     responsable,

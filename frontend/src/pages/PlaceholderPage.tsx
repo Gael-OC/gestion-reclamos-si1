@@ -20,11 +20,12 @@ export function PlaceholderPage({
     >
       <Glass className="w-full max-w-xl">
         <h1 className="text-display">{title}</h1>
-        <p className="mt-2 text-ink-muted">Vista pendiente de diseño.</p>
+        <p className="mt-2 text-ink-muted">
+          Revisa la dirección e inténtalo otra vez.
+        </p>
         {fullScreen && (
           <p className="mt-6 text-caption text-ink-muted">
-            Prototipo académico ficticio — UCN 2026. Sin relación institucional
-            con SERNAC.
+            Proyecto académico UCN · Sin vinculación institucional con SERNAC
           </p>
         )}
       </Glass>

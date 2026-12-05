@@ -205,7 +205,7 @@ export function ConfiguracionPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
       <PageHeading
         title="Configuración"
-        subtitle="Reglas de plazos, avisos y opciones del formulario · solo la supervisión puede cambiarlas"
+        subtitle="Reglas de plazos, avisos y opciones del formulario"
         action={
           <Button variant="ink" onClick={() => setGuardado(true)}>
             Guardar cambios
@@ -213,19 +213,19 @@ export function ConfiguracionPage() {
         }
       />
       <p role="status" aria-live="polite" className="sr-only">
-        {guardado ? 'Cambios guardados en la demo.' : ''}
+        {guardado ? 'Ajustes actualizados en esta pantalla.' : ''}
       </p>
       {guardado && (
         <div className="glass-strong flex items-center gap-2.5 self-start rounded-full px-4 py-2 text-caption font-medium text-success">
-          <CircleCheck size={16} aria-hidden /> Cambios guardados en la demo. Se
-          pierden al recargar hasta que exista el backend.
+          <CircleCheck size={16} aria-hidden /> Ajustes actualizados en esta
+          pantalla.
         </div>
       )}
 
       <div className="grid flex-1 gap-6 *:min-w-0 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[auto_minmax(0,1fr)] compact:gap-5">
         <Glass
           title="Plazos"
-          subtitle="Aplican a los reclamos que ingresen desde ahora · no son plazos legales"
+          subtitle="Plazo de gestión y margen de aviso"
           className="flex flex-col gap-4 lg:col-span-2 compact:p-4 [&>header]:mb-0"
         >
           <div className="grid gap-3 sm:grid-cols-2">
@@ -296,7 +296,7 @@ export function ConfiguracionPage() {
 
         <Glass
           title="Avisos"
-          subtitle="Qué notificaciones envía el sistema"
+          subtitle="Preferencias de notificación"
           className="flex flex-col lg:row-span-2 tall:min-h-0 compact:p-4 [&>header]:mb-2"
         >
           <ul className="flex flex-1 flex-col gap-3 tall:min-h-0 tall:overflow-y-auto">

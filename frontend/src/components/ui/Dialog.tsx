@@ -14,6 +14,9 @@ type DialogProps = {
   onSubmit?: () => void
 }
 
+const CONTROL_ENFOCABLE =
+  ':is(button, input:not([type="hidden"]), select, textarea):not(:disabled)'
+
 /**
  * Diálogo modal nativo (`<dialog>`): atrapa el foco, se cierra con Escape y
  * oscurece el fondo con el velo del sistema.
@@ -80,7 +83,17 @@ export function Dialog({
             noValidate
             onSubmit={(event) => {
               event.preventDefault()
+              const form = event.currentTarget
               onSubmit()
+              requestAnimationFrame(() => {
+                const invalido = form.querySelector<HTMLElement>(
+                  '[aria-invalid="true"]',
+                )
+                const control = invalido?.matches(CONTROL_ENFOCABLE)
+                  ? invalido
+                  : invalido?.querySelector<HTMLElement>(CONTROL_ENFOCABLE)
+                control?.focus()
+              })
             }}
             className="flex flex-col gap-5 p-7"
           >

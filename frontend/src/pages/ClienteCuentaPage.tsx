@@ -1,12 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import {
-  ArrowRight,
-  BellRing,
-  Mail,
-  ShieldCheck,
-  UserRound,
-} from 'lucide-react'
+import { ArrowRight, BellRing, Mail, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { Glass } from '@/components/ui/Glass'
 import { Switch } from '@/components/ui/Switch'
@@ -50,13 +44,7 @@ export function ClienteCuentaPage() {
         <Glass className="flex flex-col justify-between gap-8 p-6 sm:p-8">
           <div className="flex items-center gap-5">
             <Avatar name={usuario.nombre} size={72} />
-            <div>
-              <h2 className="text-display break-words">{usuario.nombre}</h2>
-              <span className="mt-2 inline-flex items-center gap-1.5 text-caption text-brand">
-                <ShieldCheck size={15} aria-hidden />
-                Perfil de cliente · solo ves tus propios reclamos
-              </span>
-            </div>
+            <h2 className="text-display break-words">{usuario.nombre}</h2>
           </div>
           <dl className="grid gap-4 sm:grid-cols-2">
             <div className="glass-tile p-4">
@@ -89,8 +77,7 @@ export function ClienteCuentaPage() {
           </div>
         </Glass>
         <Glass
-          title="Avisos por correo"
-          subtitle="Elige qué novedades de tus reclamos quieres recibir"
+          title="Preferencias de avisos"
           className="flex flex-col p-6 sm:p-8"
         >
           <ul className="flex flex-1 flex-col gap-3">
@@ -120,10 +107,6 @@ export function ClienteCuentaPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-caption text-ink-muted">
-            Demostración: la preferencia no se guarda ni se envían correos hasta
-            conectar la API.
-          </p>
         </Glass>
       </div>
     </div>

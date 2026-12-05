@@ -1,35 +1,80 @@
 import { useState } from 'react'
-import { CircleCheck, Plus, UserPlus } from 'lucide-react'
+import {
+  CircleCheck,
+  Pencil,
+  Plus,
+  TriangleAlert,
+  UserPlus,
+} from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Orb } from '@/components/ui/Orb'
 import { Switch } from '@/components/ui/Switch'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { useReclamosDemo } from '@/features/reclamos/demo/context'
 import {
   CONSUMIDORES,
   USUARIOS_INTERNOS,
   type UsuarioInterno,
 } from '@/features/supervision/escenario'
-import { NuevoUsuarioDialog } from '@/features/supervision/NuevoUsuarioDialog'
+import { UsuarioDialog } from '@/features/supervision/UsuarioDialog'
 import { cn } from '@/lib/cn'
 
 /** Administrar usuarios internos: perfiles, altas y acceso activo. */
 export function UsuariosPage() {
+  const { reclamos } = useReclamosDemo()
   const [usuarios, setUsuarios] = useState(USUARIOS_INTERNOS)
-  const [nuevo, setNuevo] = useState(false)
-  const [aviso, setAviso] = useState('')
+  const [formulario, setFormulario] = useState<'nuevo' | UsuarioInterno | null>(
+    null,
+  )
+  const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(
+    null,
+  )
   const supervisores = usuarios.filter((u) => u.perfil === 'supervisor').length
   const funcionarios = usuarios.length - supervisores
   const activos = usuarios.filter((u) => u.activo).length
+  const editando = typeof formulario === 'object' ? formulario : null
+  const casosActivos = new Map<string, number>()
+  for (const { responsableId, estado } of reclamos) {
+    if (responsableId && estado !== 'cerrado' && estado !== 'anulado') {
+      casosActivos.set(
+        responsableId,
+        (casosActivos.get(responsableId) ?? 0) + 1,
+      )
+    }
+  }
 
   function alternar(usuario: UsuarioInterno) {
+    if (usuario.activo && casosActivos.has(usuario.id)) {
+      setAviso({
+        texto: `Reasigne los reclamos activos de ${usuario.nombre} antes de desactivar la cuenta.`,
+        error: true,
+      })
+      return
+    }
     setUsuarios((prev) =>
       prev.map((u) => (u.id === usuario.id ? { ...u, activo: !u.activo } : u)),
     )
-    setAviso(
-      `${usuario.nombre} ${usuario.activo ? 'ya no puede ingresar' : 'puede volver a ingresar'}. Su historial se mantiene.`,
-    )
+    setAviso({
+      texto: `Estado actualizado para ${usuario.nombre}.`,
+    })
+  }
+
+  function guardar(
+    datos: Pick<UsuarioInterno, 'nombre' | 'correo' | 'perfil'>,
+  ) {
+    if (editando) {
+      setUsuarios((prev) =>
+        prev.map((u) => (u.id === editando.id ? { ...u, ...datos } : u)),
+      )
+      setAviso({ texto: `Se guardaron los datos de ${datos.nombre}.` })
+    } else {
+      const usuario = { ...datos, id: crypto.randomUUID(), activo: true }
+      setUsuarios((prev) => [...prev, usuario])
+      setAviso({ texto: `${datos.nombre} se agregó al listado de usuarios.` })
+    }
+    setFormulario(null)
   }
 
   return (
@@ -38,24 +83,35 @@ export function UsuariosPage() {
         title="Usuarios"
         subtitle="Accesos y perfiles del sistema"
         action={
-          <Button variant="ink" icon={UserPlus} onClick={() => setNuevo(true)}>
+          <Button
+            variant="ink"
+            icon={UserPlus}
+            onClick={() => setFormulario('nuevo')}
+          >
             Nuevo usuario
           </Button>
         }
       />
-      <p role="status" aria-live="polite" className="sr-only">
-        {aviso}
-      </p>
       {aviso && (
-        <div className="glass-strong flex items-center gap-2.5 self-start rounded-full px-4 py-2 text-caption font-medium text-success">
-          <CircleCheck size={16} aria-hidden /> {aviso}
+        <div
+          role={aviso.error ? 'alert' : 'status'}
+          className={cn(
+            'glass-strong flex items-center gap-2.5 self-start rounded-full px-4 py-2 text-caption font-medium',
+            aviso.error ? 'text-danger' : 'text-success',
+          )}
+        >
+          {aviso.error ? (
+            <TriangleAlert size={16} aria-hidden />
+          ) : (
+            <CircleCheck size={16} aria-hidden />
+          )}
+          {aviso.texto}
         </div>
       )}
 
       <div className="grid flex-1 gap-6 *:min-w-0 lg:grid-cols-[minmax(15rem,0.8fr)_2.2fr] tall:min-h-0">
         <Glass
           title="Perfiles"
-          subtitle="Cada perfil ve solo sus opciones"
           className="flex flex-col tall:min-h-0 compact:p-4"
         >
           <div className="flex flex-1 flex-col items-center justify-center gap-3">
@@ -122,7 +178,7 @@ export function UsuariosPage() {
                 >
                   {usuario.perfil === 'supervisor'
                     ? 'Supervisión'
-                    : `Funcionario · ${usuario.casos ? `${usuario.casos} casos` : 'sin casos'}`}
+                    : `Funcionario · ${casosActivos.get(usuario.id) ?? 0} casos activos`}
                 </span>
                 <span className="mt-1 flex items-center gap-2">
                   <Switch
@@ -134,12 +190,20 @@ export function UsuariosPage() {
                     {usuario.activo ? 'Activo' : 'Inactivo'}
                   </span>
                 </span>
+                <Button
+                  variant="ghost"
+                  icon={Pencil}
+                  aria-label={`Editar a ${usuario.nombre}`}
+                  onClick={() => setFormulario(usuario)}
+                >
+                  Editar
+                </Button>
               </li>
             ))}
             <li>
               <button
                 type="button"
-                onClick={() => setNuevo(true)}
+                onClick={() => setFormulario('nuevo')}
                 className="flex h-full min-h-44 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-[1.5px] border-dashed border-ink-muted/40 px-3 py-4 text-center hover:bg-glass-tile"
               >
                 <span className="grid size-12 place-items-center rounded-full bg-glass-strong shadow-tile">
@@ -155,20 +219,15 @@ export function UsuariosPage() {
         </Glass>
       </div>
 
-      {nuevo && (
-        <NuevoUsuarioDialog
-          onClose={() => setNuevo(false)}
-          correos={usuarios.map((u) => u.correo)}
-          onCreate={(datos) => {
-            setUsuarios((prev) => [
-              ...prev,
-              { ...datos, id: datos.correo.split('@')[0] },
-            ])
-            setAviso(
-              `${datos.nombre} fue creado. Le llegará un correo para crear su contraseña.`,
-            )
-            setNuevo(false)
-          }}
+      {formulario && (
+        <UsuarioDialog
+          onClose={() => setFormulario(null)}
+          usuario={editando}
+          tieneCasos={editando !== null && casosActivos.has(editando.id)}
+          correos={usuarios
+            .filter((u) => u.id !== editando?.id)
+            .map((u) => u.correo)}
+          onSave={guardar}
         />
       )}
     </div>
