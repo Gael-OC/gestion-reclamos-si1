@@ -34,6 +34,7 @@ export function ChipGroup<T extends string>({
     <div
       role="group"
       aria-label={label}
+      aria-invalid={invalid || undefined}
       className={cn('flex flex-wrap gap-2', className)}
     >
       {options.map((option) => {

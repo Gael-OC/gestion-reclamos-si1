@@ -19,6 +19,7 @@ export function CerradosPage() {
     total: 'bg-brand',
     parcial: 'bg-brand-glow',
     sin_solucion: 'bg-orb-pizarra',
+    sin_respuesta: 'bg-orb-marino',
   }
   const resultados = (Object.keys(RESULTADOS) as Resultado[]).map((key) => ({
     key,
@@ -31,10 +32,7 @@ export function CerradosPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
-      <PageHeading
-        title="Mis cerrados"
-        subtitle={`${mesActual()} · solo sus casos, no es un ranking del equipo`}
-      />
+      <PageHeading title="Mis cerrados" subtitle={mesActual()} />
       <div className="grid flex-1 gap-6 *:min-w-0 md:grid-cols-2 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[1fr_1.15fr] compact:gap-5">
         <Glass
           title="Cerrados en plazo"

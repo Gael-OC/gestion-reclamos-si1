@@ -255,13 +255,17 @@ export function ResultadoDialog({
   onClose,
   folio,
   dias,
+  sugerirSinRespuesta,
   onSave,
 }: Base & {
   /** Días hasta la fecha límite al cerrar hoy. */
   dias: number
+  sugerirSinRespuesta: boolean
   onSave: (datos: { resultado: Resultado; mensaje: string }) => void
 }) {
-  const [resultado, setResultado] = useState<Resultado[]>([])
+  const [resultado, setResultado] = useState<Resultado[]>(
+    sugerirSinRespuesta ? ['sin_respuesta'] : [],
+  )
   const [mensaje, setMensaje] = useState('')
   const [intento, setIntento] = useState(false)
   const errores = {

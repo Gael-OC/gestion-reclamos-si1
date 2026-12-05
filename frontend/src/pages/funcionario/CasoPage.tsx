@@ -425,6 +425,7 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
                   ? texto
                   : 'Se registra la falta de respuesta',
                 tipo: 'empresa',
+                sinRespuestaEmpresa: !respondio,
               },
               otraGestion
                 ? 'Respuesta guardada. Pida una nueva gestión a la empresa.'
@@ -438,6 +439,7 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
         <ResultadoDialog
           folio={base.id}
           dias={dias}
+          sugerirSinRespuesta={ultimoEmpresa?.sinRespuestaEmpresa === true}
           onClose={() => setAbierto(null)}
           onSave={({ resultado, mensaje }) => {
             registrar(

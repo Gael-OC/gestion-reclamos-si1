@@ -104,7 +104,7 @@ export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
             htmlFor="antecedentes-archivos"
             className="mb-1.5 block text-caption text-ink-muted"
           >
-            Documentos de respaldo (opcional)
+            Referencias de documentos (opcional)
           </label>
           <input
             ref={input}
@@ -122,7 +122,7 @@ export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
             className={`mt-2 text-caption ${errorArchivos ? 'text-danger' : 'text-ink-muted'}`}
           >
             {errorArchivos ||
-              'Hasta 3 archivos PDF, JPG o PNG de 5 MB cada uno. Se conservan solo sus nombres durante esta sesión.'}
+              'Se registran los nombres de hasta 3 archivos PDF, JPG o PNG de 5 MB cada uno.'}
           </p>
           {archivos.length > 0 && (
             <ul className="mt-3 space-y-2" aria-label="Archivos seleccionados">

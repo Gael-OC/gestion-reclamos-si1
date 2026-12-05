@@ -306,20 +306,15 @@ export function ReclamosPage() {
         )}
 
         <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-glass-shade pt-3">
-          <div>
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-caption text-ink-muted"
-            >
-              {filteredRows.length
-                ? `${start + 1}–${Math.min(start + PAGE_SIZE, filteredRows.length)} de ${filteredRows.length} ${filteredRows.length === 1 ? 'reclamo' : 'reclamos'}`
-                : '0 reclamos'}
-            </p>
-            <p className="mt-0.5 text-caption text-ink-muted">
-              Datos ficticios. Los registros se reinician al recargar la página.
-            </p>
-          </div>
+          <p
+            role="status"
+            aria-live="polite"
+            className="text-caption text-ink-muted"
+          >
+            {filteredRows.length
+              ? `${start + 1}–${Math.min(start + PAGE_SIZE, filteredRows.length)} de ${filteredRows.length} ${filteredRows.length === 1 ? 'reclamo' : 'reclamos'}`
+              : '0 reclamos'}
+          </p>
           <nav
             aria-label="Paginación de reclamos"
             className="flex max-w-full flex-wrap items-center justify-end gap-1"
