@@ -3,9 +3,16 @@ import { AppShell } from '@/components/layout/AppShell'
 import { AppLayoutApi } from '@/components/layout/AppLayout'
 import { AuthApiProvider } from '@/features/auth/AuthApiProvider'
 import { InicioPorSesion, RequireRole } from '@/features/auth/RequireRole'
+import { ClienteLayout } from '@/features/cliente/ClienteLayout'
+import { ClienteCuentaPage } from '@/pages/ClienteCuentaPage'
+import { ClienteNuevoReclamoPage } from '@/pages/ClienteNuevoReclamoPage'
 import { LoginPage } from '@/pages/LoginPage'
+import { RegistroClientePage } from '@/pages/RegistroClientePage'
 import { DetalleReclamoApiPage } from '@/pages/interno/DetalleReclamoApiPage'
 import { ReclamosApiPage } from '@/pages/interno/ReclamosApiPage'
+import { UsuariosApiPage } from '@/pages/interno/UsuariosApiPage'
+import { DetallePortalApiPage } from '@/pages/portal/DetallePortalApiPage'
+import { MisReclamosApiPage } from '@/pages/portal/MisReclamosApiPage'
 
 export function RouterInterno() {
   return (
@@ -14,6 +21,25 @@ export function RouterInterno() {
         <Routes>
           <Route element={<AppShell />}>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/registro" element={<RegistroClientePage />} />
+            <Route element={<RequireRole roles={['cliente']} />}>
+              <Route path="/portal" element={<ClienteLayout conectado />}>
+                <Route index element={<Navigate to="reclamos" replace />} />
+                <Route path="reclamos" element={<MisReclamosApiPage />} />
+                <Route
+                  path="reclamos/nuevo"
+                  element={<ClienteNuevoReclamoPage />}
+                />
+                <Route
+                  path="reclamos/:reclamoId"
+                  element={<DetallePortalApiPage />}
+                />
+                <Route
+                  path="perfil"
+                  element={<ClienteCuentaPage conectado />}
+                />
+              </Route>
+            </Route>
             <Route
               element={
                 <RequireRole
@@ -38,6 +64,12 @@ export function RouterInterno() {
                 </Route>
                 <Route element={<RequireRole roles={['funcionario']} />}>
                   <Route path="/funcionario" element={<ReclamosApiPage />} />
+                </Route>
+                <Route element={<RequireRole roles={['administrador']} />}>
+                  <Route
+                    path="/supervisor/usuarios"
+                    element={<UsuariosApiPage />}
+                  />
                 </Route>
                 <Route path="/reclamos" element={<ReclamosApiPage />} />
                 <Route

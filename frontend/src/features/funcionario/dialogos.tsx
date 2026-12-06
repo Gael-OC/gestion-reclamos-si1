@@ -8,16 +8,27 @@ import { TextField } from '@/components/ui/TextField'
 import { fechaLarga, hoy, sumarDias } from '@/lib/fechas'
 import { RESULTADOS, type Resultado } from './escenario'
 
-type Base = { onClose: () => void; folio: string }
+type Envio = { enviando: boolean; error: string }
+type Base = { onClose: () => void; folio: string; envio?: Envio }
 
-const pie = (onClose: () => void, accion: string) => (
+const pie = (onClose: () => void, accion: string, envio?: Envio) => (
   <>
-    <Button onClick={onClose}>Cancelar</Button>
-    <Button type="submit" variant="ink">
-      {accion}
+    <Button onClick={onClose} disabled={envio?.enviando}>
+      Cancelar
+    </Button>
+    <Button type="submit" variant="ink" disabled={envio?.enviando}>
+      {envio?.enviando ? 'Guardando…' : accion}
     </Button>
   </>
 )
+
+function ErrorEnvio({ envio }: { envio?: Envio }) {
+  return envio?.error ? (
+    <p className="text-body text-danger" role="alert">
+      {envio.error}
+    </p>
+  ) : null
+}
 
 const TIPOS_GESTION = [
   { value: 'llamada', label: 'Llamada' },
@@ -32,6 +43,7 @@ export function GestionDialog({
   folio,
   modo,
   onSave,
+  envio,
 }: Base & {
   modo: 'analisis' | 'nota'
   onSave: (datos: { texto: string; visible: boolean; tipo: string }) => void
@@ -55,15 +67,16 @@ export function GestionDialog({
       description={`Caso ${folio}`}
       onSubmit={() => {
         setIntento(true)
-        if (!error)
+        if (!error && !envio?.enviando)
           onSave({
             texto: texto.trim(),
             visible,
             tipo: TIPOS_GESTION.find((t) => t.value === tipo[0])?.label ?? '',
           })
       }}
-      footer={pie(onClose, 'Guardar')}
+      footer={pie(onClose, 'Guardar', envio)}
     >
+      <ErrorEnvio envio={envio} />
       <div className="flex flex-col gap-1.5">
         <span className="text-caption text-ink-muted">Qué hizo</span>
         <ChipGroup
@@ -86,21 +99,23 @@ export function GestionDialog({
         }
         error={intento ? error : undefined}
       />
-      <div className="flex items-center gap-3">
-        <Switch
-          checked={visible}
-          onChange={setVisible}
-          labelledBy="visible-consumidor"
-        />
-        <span id="visible-consumidor">
-          <span className="font-medium">Visible para el consumidor</span>{' '}
-          <span className="text-caption text-ink-muted">
-            {visible
-              ? 'La verá en el portal'
-              : 'Apagado: queda como nota interna'}
+      {!envio && (
+        <div className="flex items-center gap-3">
+          <Switch
+            checked={visible}
+            onChange={setVisible}
+            labelledBy="visible-consumidor"
+          />
+          <span id="visible-consumidor">
+            <span className="font-medium">Visible para el consumidor</span>{' '}
+            <span className="text-caption text-ink-muted">
+              {visible
+                ? 'La verá en el portal'
+                : 'Apagado: queda como nota interna'}
+            </span>
           </span>
-        </span>
-      </div>
+        </div>
+      )}
     </Dialog>
   )
 }
@@ -121,6 +136,7 @@ export function SolicitudDialog({
   folio,
   empresa,
   onSave,
+  envio,
 }: Base & {
   empresa: string
   onSave: (datos: { hasta: string; texto: string }) => void
@@ -146,14 +162,15 @@ export function SolicitudDialog({
       open
       onClose={onClose}
       title="Pedir respuesta a la empresa"
-      description={`${empresa} · caso ${folio}. Se envía por correo; aquí queda el registro.`}
+      description={`${empresa} · caso ${folio}. Contacte a la empresa por el canal externo y registre aquí la solicitud.`}
       onSubmit={() => {
         setIntento(true)
-        if (!errores.hasta && !errores.texto)
+        if (!errores.hasta && !errores.texto && !envio?.enviando)
           onSave({ hasta: hasta.trim(), texto: texto.trim() })
       }}
-      footer={pie(onClose, 'Registrar solicitud')}
+      footer={pie(onClose, 'Registrar solicitud', envio)}
     >
+      <ErrorEnvio envio={envio} />
       <TextField
         label="Responder antes del"
         value={hasta}
@@ -181,6 +198,7 @@ export function RespuestaDialog({
   folio,
   empresa,
   onSave,
+  envio,
 }: Base & {
   empresa: string
   onSave: (datos: {
@@ -207,11 +225,12 @@ export function RespuestaDialog({
       description={`${empresa} · caso ${folio}`}
       onSubmit={() => {
         setIntento(true)
-        if (!error)
+        if (!error && !envio?.enviando)
           onSave({ respondio: si, texto: texto.trim(), otraGestion: otra })
       }}
-      footer={pie(onClose, 'Guardar respuesta')}
+      footer={pie(onClose, 'Guardar respuesta', envio)}
     >
+      <ErrorEnvio envio={envio} />
       <ChipGroup
         label="¿Respondió la empresa?"
         options={[
@@ -257,6 +276,7 @@ export function ResultadoDialog({
   dias,
   sugerirSinRespuesta,
   onSave,
+  envio,
 }: Base & {
   /** Días hasta la fecha límite al cerrar hoy. */
   dias: number
@@ -286,11 +306,12 @@ export function ResultadoDialog({
       description={`Caso ${folio} · el consumidor lo verá en el portal`}
       onSubmit={() => {
         setIntento(true)
-        if (!errores.resultado && !errores.mensaje)
+        if (!errores.resultado && !errores.mensaje && !envio?.enviando)
           onSave({ resultado: resultado[0], mensaje: mensaje.trim() })
       }}
-      footer={pie(onClose, 'Publicar y cerrar')}
+      footer={pie(onClose, 'Publicar y cerrar', envio)}
     >
+      <ErrorEnvio envio={envio} />
       <div className="flex flex-col gap-1.5">
         <span className="text-caption text-ink-muted">Resultado *</span>
         <ChipGroup

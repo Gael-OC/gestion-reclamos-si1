@@ -17,6 +17,11 @@ class ServicioAsignaciones(Servicio):
         reclamo = reclamos.obtener(reclamo_id, actor, bloquear=True)
         if not reclamo.estado.es_activo:
             raise Conflicto(f"El reclamo está {reclamo.estado} y no admite asignaciones.")
+        if (
+            reclamo.consumidor_id is not None
+            and reclamo.estado == EstadoReclamo.PENDIENTE_ANTECEDENTES
+        ):
+            raise Conflicto("Espera los antecedentes solicitados antes de asignar el reclamo.")
 
         funcionario = self.repos.usuarios.obtener(funcionario_id, bloquear=True)
         if funcionario is None or funcionario.rol != Rol.FUNCIONARIO or not funcionario.activo:
@@ -27,6 +32,7 @@ class ServicioAsignaciones(Servicio):
         anterior_id = reclamo.funcionario_id
         estado_anterior = reclamo.estado
         reclamo.funcionario_id = funcionario.id
+        reclamo.antecedentes_recibidos = False
         # Un reclamo recién ingresado pasa a "asignado"; en otros estados se conserva.
         if reclamo.estado == EstadoReclamo.INGRESADO:
             reclamo.estado = EstadoReclamo.ASIGNADO
@@ -42,6 +48,7 @@ class ServicioAsignaciones(Servicio):
             estado_nuevo=reclamo.estado if estado_anterior != reclamo.estado else None,
             funcionario_anterior_id=anterior_id,
             funcionario_nuevo_id=funcionario.id,
+            comunicable=reclamo.consumidor_id is not None and anterior_id is None,
         )
         return reclamo
 

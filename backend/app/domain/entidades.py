@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from datetime import date, datetime
+from uuid import UUID
 
-from app.domain.enums import CanalIngreso, EstadoReclamo, Rol, TipoEvento
+from app.domain.enums import CanalIngreso, EstadoReclamo, OrigenReclamo, Rol, TipoEvento
 
 
 @dataclass(slots=True)
@@ -37,6 +38,12 @@ class Reclamo:
     funcionario_id: int | None = None
     fecha_cierre: datetime | None = None
     resultado: str | None = None
+    origen: OrigenReclamo = OrigenReclamo.INTERNO
+    consumidor_id: int | None = None
+    asunto: str | None = None
+    comuna: str | None = None
+    antecedentes_recibidos: bool = False
+    operacion_portal: UUID | None = None
 
 
 @dataclass(slots=True)
@@ -53,3 +60,12 @@ class EventoSeguimiento:
     estado_nuevo: EstadoReclamo | None = None
     funcionario_anterior_id: int | None = None
     funcionario_nuevo_id: int | None = None
+    comunicable: bool = False
+
+
+@dataclass(slots=True)
+class AporteAntecedente:
+    reclamo_id: int
+    autor_id: int
+    fecha: datetime
+    contenido: str

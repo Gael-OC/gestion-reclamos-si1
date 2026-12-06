@@ -1,0 +1,53 @@
+\set ON_ERROR_STOP on
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS analitica;
+
+CREATE OR REPLACE VIEW analitica.reclamos_operacionales AS
+WITH fecha_actual AS (
+    SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date AS corte
+), fuente AS (
+    SELECT r.folio, e.nombre AS estado, r.id_responsable,
+           (r.fecha_ingreso AT TIME ZONE 'America/Santiago')::date AS fecha_ingreso,
+           r.fecha_limite,
+           (r.fecha_cierre AT TIME ZONE 'America/Santiago')::date AS fecha_cierre,
+           a.corte AS fecha_corte
+    FROM public.reclamo r
+    JOIN public.estado e ON e.id_estado = r.id_estado
+    CROSS JOIN fecha_actual a
+    WHERE r.origen = 'portal' AND e.nombre <> 'anulado' AND r.folio IS NOT NULL
+)
+SELECT folio, estado, id_responsable,
+       COALESCE('Funcionario ' || id_responsable, 'Sin asignar') AS responsable,
+       fecha_ingreso, fecha_limite, fecha_cierre, fecha_corte,
+       DATE_TRUNC('month', fecha_cierre::timestamp)::date AS mes_cierre,
+       estado IN ('ingresado', 'pendiente_antecedentes', 'asignado', 'en_gestion', 'esperando_empresa')
+           AS activo,
+       fecha_limite - fecha_corte AS dias_al_limite,
+       fecha_cierre - fecha_ingreso AS dias_resolucion,
+       fecha_cierre <= fecha_limite AS cerro_en_plazo
+FROM fuente;
+
+CREATE OR REPLACE VIEW analitica.periodos AS
+WITH limite AS (
+    SELECT DATE_TRUNC('month', CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date AS mes_actual
+)
+SELECT GENERATE_SERIES(
+    LEAST(mes_actual - INTERVAL '11 months', (SELECT MIN(mes_cierre) FROM analitica.reclamos_operacionales)),
+    mes_actual::timestamp,
+    INTERVAL '1 month'
+)::date AS mes
+FROM limite;
+
+DO $lector$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'si1_powerbi') THEN
+        CREATE ROLE si1_powerbi NOLOGIN;
+    END IF;
+END
+$lector$;
+
+GRANT USAGE ON SCHEMA analitica TO si1_powerbi;
+GRANT SELECT ON analitica.reclamos_operacionales, analitica.periodos TO si1_powerbi;
+
+COMMIT;

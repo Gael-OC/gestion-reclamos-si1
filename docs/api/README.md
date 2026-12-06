@@ -21,6 +21,10 @@
 El token dura 8 horas (`JWT_MINUTOS_EXPIRACION`). No hay renovación ni cierre
 de sesión en el servidor: para salir, el frontend descarta el token.
 
+`POST /auth/registro` recibe `nombre`, `correo` y `contrasena` y devuelve la misma
+respuesta de acceso que login con código 201. El servidor asigna el rol `cliente`.
+El correo es único en todos los perfiles.
+
 ### Usuarios de demostración
 
 Para cargar estos usuarios, define `CARGAR_DATOS_DEMO=true` y
@@ -44,17 +48,21 @@ cuando la tabla de usuarios está vacía y se conservan entre reinicios.
 | Método | Ruta                         | Roles          | Uso                                                         |
 | ------ | ---------------------------- | -------------- | ----------------------------------------------------------- |
 | POST   | `/auth/login`                | público        | Iniciar sesión                                              |
+| POST   | `/auth/registro`             | público        | Alta y sesión de consumidor                                 |
 | GET    | `/auth/me`                   | todos          | Usuario actual y su rol                                     |
 | GET    | `/usuarios?rol=&activo=`     | admin, superv. | Listar usuarios (asignables: `rol=funcionario&activo=true`) |
 | POST   | `/usuarios`                  | admin          | Crear usuario                                               |
 | PATCH  | `/usuarios/{id}`             | admin          | Cambiar nombre, rol, activo o contraseña                    |
 | GET    | `/reclamos`                  | todos\*        | Listado paginado con filtros                                |
-| POST   | `/reclamos`                  | todos          | Registrar reclamo (queda `ingresado`)                       |
+| POST   | `/reclamos`                  | internos      | Registrar un ingreso interno (queda `ingresado`)           |
+| POST   | `/reclamos/portal`           | consumidor    | Registrar un caso propio (queda `ingresado`)                |
 | GET    | `/reclamos/{id}`             | todos\*        | Detalle                                                     |
 | PATCH  | `/reclamos/{id}`             | gestor o asig. | Corregir datos de un reclamo activo                         |
 | POST   | `/reclamos/{id}/estado`      | gestor o asig. | Cambiar estado según el flujo                               |
 | POST   | `/reclamos/{id}/asignacion`  | admin, superv. | Asignar o reasignar funcionario                             |
 | POST   | `/reclamos/{id}/gestiones`   | gestor o asig. | Registrar una gestión (nota, llamada, oficio)               |
+| POST   | `/reclamos/{id}/antecedentes`| consumidor     | Responder con texto a una solicitud abierta de su caso     |
+| POST   | `/reclamos/{id}/revision`    | admin, superv. | Confirmar revisión de un aporte en un caso con responsable |
 | GET    | `/reclamos/{id}/seguimiento` | todos\*        | Historial cronológico del reclamo                           |
 | GET    | `/asignaciones/carga`        | admin, superv. | Reclamos activos por funcionario                            |
 | GET    | `/plazos/alertas`            | todos\*        | Activos vencidos o por vencer, por urgencia                 |
@@ -64,10 +72,35 @@ cuando la tabla de usuarios está vacía y se conservan entre reinicios.
 demás responden 404. "Gestor" = administrador o supervisor; "asig." = el
 funcionario asignado al reclamo.
 
+El consumidor consulta sus propios casos con los mismos GET de reclamos. Su
+historial incluye únicamente eventos comunicables, sin identidad del equipo
+interno. Las operaciones de administración pertenecen al administrador.
+
+### Portal y gestiones
+
+- `POST /reclamos/portal` recibe `asunto`, `empresa`, `mercado`, `comuna` y
+  `descripcion`. El consumidor proviene de la sesión. Con un UUID `operacion`,
+  repetir el envío devuelve el folio existente de ese consumidor.
+- `POST /reclamos/{id}/estado` con `estado=pendiente_antecedentes` y `comentario`
+  comunica la solicitud al portal. El consumidor responde con `{"contenido":"…"}`
+  en `/antecedentes`. El caso regresa a `ingresado` o `en_gestion` y queda marcado
+  `antecedentes_recibidos=true`. La asignación o la confirmación de la revisión
+  libera el caso de esa cola. Mientras espera un aporte, el caso del portal no
+  admite asignación.
+- `POST /reclamos/{id}/gestiones` registra una nota privada si recibe solo
+  `descripcion`. `accion=analizar` avanza de asignado a en gestión.
+  `accion=solicitar_empresa` valida `responder_antes_de` y pasa a espera de empresa.
+  `accion=registrar_respuesta` vuelve a gestión. `otra_gestion=true` deja constancia
+  de que se debe repetir el contacto. Esas notas y registros de empresa son internos.
+- `estado=cerrado` o `estado=anulado` con `comentario` guarda el resultado,
+  la fecha y el evento comunicable. Antes de desactivar o cambiar el perfil de
+  un funcionario con casos activos, hay que reasignarlos.
+
 ### Filtros de `GET /reclamos`
 
 `estado` (repetible: `?estado=en_gestion&estado=esperando_empresa`),
-`funcionario_id`, `sin_asignar=true`, `situacion_plazo` (`en_plazo`,
+`funcionario_id`, `sin_asignar=true`, `antecedentes_recibidos` (booleano),
+`situacion_plazo` (`en_plazo`,
 `por_vencer`, `vencido`; solo activos), `q` (busca en folio, consumidor,
 empresa y categoría), `orden` (`fecha_ingreso_desc` por defecto,
 `fecha_ingreso_asc`, `fecha_limite_asc`, `fecha_limite_desc`), `pagina` (desde 1)
@@ -173,8 +206,9 @@ las mismas rutas, formatos y permisos.
 
 ### Power BI
 
-Power BI no consume esta API: leerá PostgreSQL con una cuenta de solo lectura y
-vistas SQL (ver `analytics/README.md`). Para que las cifras coincidan con la
-aplicación, las vistas deben usar las mismas reglas de plazo descritas arriba,
-la fecha límite guardada en cada reclamo y la tabla de eventos para los tiempos
-de cada etapa.
+Power BI importa las vistas de PostgreSQL con una cuenta de solo lectura. El
+reporte separa el corte operativo de los cierres mensuales y utiliza la fecha
+límite guardada en cada caso. Su población considera el origen portal. Los
+listados internos también pueden incluir ingresos internos, por lo que los
+totales se comparan con la misma población y corte.
+[Proyecto y reglas](../../analytics/README.md)

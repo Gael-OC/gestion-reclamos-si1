@@ -9,9 +9,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
 from app.core.errores import Conflicto, NoEncontrado
-from app.domain.entidades import EventoSeguimiento, Reclamo, Usuario
-from app.domain.enums import ESTADOS_ACTIVOS, CanalIngreso, EstadoReclamo, Rol, TipoEvento
-from app.models import Estado, Gestion, Perfil
+from app.domain.entidades import AporteAntecedente, EventoSeguimiento, Reclamo, Usuario
+from app.domain.enums import (
+    ESTADOS_ACTIVOS,
+    CanalIngreso,
+    EstadoReclamo,
+    OrigenReclamo,
+    Rol,
+    TipoEvento,
+)
+from app.models import Antecedente, Clasificacion, Comuna, Empresa, Estado, Gestion, Perfil
 from app.models import Reclamo as FilaReclamo
 from app.models import Usuario as FilaUsuario
 from app.repositories.base import FiltroReclamos, Repositorios
@@ -123,7 +130,7 @@ class UsuarioRepositorySQL:
         return _usuario(fila, usuario.rol)
 
 
-def _reclamo(fila: FilaReclamo, estado: str) -> Reclamo:
+def _reclamo(fila: FilaReclamo, estado: str, comuna: str | None) -> Reclamo:
     return Reclamo(
         id=fila.id_reclamo,
         folio=fila.folio,
@@ -144,6 +151,12 @@ def _reclamo(fila: FilaReclamo, estado: str) -> Reclamo:
         funcionario_id=fila.id_responsable,
         fecha_cierre=fila.fecha_cierre.astimezone(UTC) if fila.fecha_cierre else None,
         resultado=fila.resultado,
+        origen=OrigenReclamo(fila.origen),
+        consumidor_id=fila.id_consumidor,
+        asunto=fila.asunto,
+        comuna=comuna,
+        antecedentes_recibidos=fila.antecedentes_recibidos,
+        operacion_portal=fila.operacion_portal,
     )
 
 
@@ -154,9 +167,14 @@ class ReclamoRepositorySQL:
     def _consulta(self):
         # Las filas históricas conservan sus campos originales hasta que se homologuen.
         return (
-            select(FilaReclamo, Estado.nombre)
+            select(FilaReclamo, Estado.nombre, Comuna.nombre)
             .join(Estado, FilaReclamo.id_estado == Estado.id_estado)
-            .where(FilaReclamo.registrado_por_id.is_not(None), FilaReclamo.folio.is_not(None))
+            .outerjoin(Comuna, FilaReclamo.id_comuna == Comuna.id_comuna)
+            .where(
+                FilaReclamo.origen != OrigenReclamo.HISTORICO,
+                FilaReclamo.registrado_por_id.is_not(None),
+                FilaReclamo.folio.is_not(None),
+            )
         )
 
     def obtener(self, reclamo_id: int, *, bloquear: bool = False) -> Reclamo | None:
@@ -176,6 +194,14 @@ class ReclamoRepositorySQL:
             consulta = consulta.where(FilaReclamo.id_responsable == filtro.funcionario_id)
         if filtro.sin_asignar:
             consulta = consulta.where(FilaReclamo.id_responsable.is_(None))
+        if filtro.consumidor_id is not None:
+            consulta = consulta.where(FilaReclamo.id_consumidor == filtro.consumidor_id)
+        if filtro.antecedentes_recibidos is not None:
+            consulta = consulta.where(
+                FilaReclamo.antecedentes_recibidos.is_(filtro.antecedentes_recibidos)
+            )
+        if filtro.operacion_portal is not None:
+            consulta = consulta.where(FilaReclamo.operacion_portal == filtro.operacion_portal)
         if filtro.visible_para_usuario_id is not None:
             consulta = consulta.where(
                 or_(
@@ -193,6 +219,7 @@ class ReclamoRepositorySQL:
                 FilaReclamo.consumidor_nombre,
                 FilaReclamo.empresa_nombre,
                 FilaReclamo.categoria,
+                FilaReclamo.asunto,
             )
             consulta = consulta.where(
                 or_(*(func.strpos(func.lower(campo), texto) > 0 for campo in campos))
@@ -214,13 +241,17 @@ class ReclamoRepositorySQL:
     def _campos(self, reclamo: Reclamo):
         campos = asdict(reclamo)
         campos.pop("id")
+        campos.pop("comuna")
+        campos["id_consumidor"] = campos.pop("consumidor_id")
         campos["id_responsable"] = campos.pop("funcionario_id")
         campos["id_estado"] = _id_estado(self.sesion, campos.pop("estado"))
         campos["folio"] = reclamo.folio or None
         return campos
 
     def crear(self, reclamo: Reclamo) -> Reclamo:
-        fila = FilaReclamo(**self._campos(reclamo), origen="portal")
+        fila = FilaReclamo(**self._campos(reclamo))
+        if reclamo.origen == OrigenReclamo.PORTAL:
+            self._vincular_catalogos(fila, reclamo.comuna)
         self.sesion.add(fila)
         self.sesion.flush()
         return replace(reclamo, id=fila.id_reclamo)
@@ -229,10 +260,52 @@ class ReclamoRepositorySQL:
         fila = self.sesion.get(FilaReclamo, reclamo.id)
         if fila is None:
             raise NoEncontrado("Reclamo no encontrado.")
+        cambio_catalogo = fila.origen == OrigenReclamo.PORTAL and (
+            fila.empresa_nombre != reclamo.empresa_nombre or fila.categoria != reclamo.categoria
+        )
         for nombre, valor in self._campos(reclamo).items():
             setattr(fila, nombre, valor)
+        if cambio_catalogo:
+            self._vincular_catalogos(fila, reclamo.comuna)
         self.sesion.flush()
-        return _reclamo(fila, reclamo.estado)
+        return _reclamo(fila, reclamo.estado, reclamo.comuna)
+
+    def _vincular_catalogos(self, fila: FilaReclamo, nombre_comuna: str | None) -> None:
+        # Serializa las altas de catálogos del portal sin imponer unicidad a datos históricos.
+        self.sesion.execute(select(func.pg_advisory_xact_lock(1152027)))
+        empresa = self.sesion.scalars(
+            select(Empresa)
+            .where(func.lower(Empresa.nombre) == func.lower(fila.empresa_nombre))
+            .order_by(Empresa.id_empresa)
+        ).first()
+        comuna = self.sesion.scalars(
+            select(Comuna)
+            .where(Comuna.nombre == nombre_comuna, Comuna.region == "Coquimbo")
+            .order_by(Comuna.id_comuna)
+        ).first()
+        clasificacion = self.sesion.scalars(
+            select(Clasificacion)
+            .where(
+                Clasificacion.mercado == fila.categoria,
+                Clasificacion.categoria == "General",
+                Clasificacion.producto == "Sin especificar",
+                Clasificacion.motivo == "Sin clasificar",
+            )
+            .order_by(Clasificacion.id_clasificacion)
+        ).first()
+        empresa = empresa or Empresa(nombre=fila.empresa_nombre)
+        comuna = comuna or Comuna(nombre=nombre_comuna, region="Coquimbo")
+        clasificacion = clasificacion or Clasificacion(
+            mercado=fila.categoria,
+            categoria="General",
+            producto="Sin especificar",
+            motivo="Sin clasificar",
+        )
+        self.sesion.add_all([empresa, comuna, clasificacion])
+        self.sesion.flush()
+        fila.id_empresa = empresa.id_empresa
+        fila.id_comuna = comuna.id_comuna
+        fila.id_clasificacion = clasificacion.id_clasificacion
 
     def contar_activos_por_funcionario(self) -> dict[int, int]:
         consulta = (
@@ -263,7 +336,7 @@ class EventoRepositorySQL:
             else None,
             id_funcionario_anterior=evento.funcionario_anterior_id,
             id_funcionario_nuevo=evento.funcionario_nuevo_id,
-            comunicable=False,
+            comunicable=evento.comunicable,
         )
         self.sesion.add(fila)
         self.sesion.flush()
@@ -290,9 +363,21 @@ class EventoRepositorySQL:
                 estado_nuevo=EstadoReclamo(estado_nuevo) if estado_nuevo else None,
                 funcionario_anterior_id=fila.id_funcionario_anterior,
                 funcionario_nuevo_id=fila.id_funcionario_nuevo,
+                comunicable=fila.comunicable,
             )
             for fila, estado_anterior, estado_nuevo in self.sesion.execute(consulta)
         ]
+
+    def guardar_antecedente(self, antecedente: AporteAntecedente) -> None:
+        self.sesion.add(
+            Antecedente(
+                id_reclamo=antecedente.reclamo_id,
+                id_autor=antecedente.autor_id,
+                fecha=antecedente.fecha.astimezone(UTC).replace(tzinfo=None),
+                contenido=antecedente.contenido,
+            )
+        )
+        self.sesion.flush()
 
 
 def repositorios_sql(sesion: Session) -> Repositorios:

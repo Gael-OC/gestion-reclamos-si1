@@ -13,7 +13,7 @@ como caso de estudio a SERNAC Coquimbo.
 - Frontend: React, TypeScript, Vite, Tailwind CSS y React Router; Motion para las transiciones de selección y Lucide para los íconos de la propuesta de sistema de diseño.
 - Backend: Python, FastAPI, Pydantic, SQLAlchemy y Alembic.
 - Base de datos: PostgreSQL 18 mediante Docker Compose local.
-- Analítica futura: Power BI con acceso de solo lectura.
+- Analítica: proyecto Power BI en modo Importar con una vista PostgreSQL de solo lectura.
 
 Las dependencias están fijadas en `frontend/package-lock.json` y
 `backend/requirements.txt`. La arquitectura se explica en
@@ -24,7 +24,7 @@ Las dependencias están fijadas en `frontend/package-lock.json` y
 ```text
 frontend/    Aplicación React, rutas provisionales, estilos y componentes
 backend/     API REST (login, reclamos, asignaciones, seguimiento y plazos), Alembic
-analytics/   Documentación futura de KPI y Power BI
+analytics/   Vistas SQL, comprobaciones de KPI y proyecto editable de Power BI
 docs/        Arquitectura, contrato de la API (docs/api/) y acuerdos del grupo
 .github/     Plantilla de pull requests
 AGENTS.md    Instrucciones de apoyo para asistentes de programación
@@ -107,7 +107,7 @@ npm run dev -- --port 5174
 
 Abre entonces [http://127.0.0.1:5174](http://127.0.0.1:5174).
 
-#### Probar el flujo interno conectado a la API
+#### Probar el recorrido conectado a la API
 
 Inicia el backend según la sección 4 en modo memoria o PostgreSQL. Para probar
 con las cuentas de ejemplo, habilita `CARGAR_DATOS_DEMO` y configura su
@@ -124,12 +124,16 @@ ubicación del backend, usa la URL completa con `/api/v1` y agrega el origen del
 frontend a `CORS_ORIGINS`. Para probar con `--port 5174`, conserva el proxy
 relativo o autoriza ese origen en el backend.
 
-Entra con `supervisor@reclamos.test` y la contraseña local. Abre un reclamo en
-**Bandeja**, revisa el seguimiento y asígnalo a un funcionario activo.
-Entra con la cuenta de ese funcionario para comprobar el reclamo en **Mis
-casos**. Las cuentas se documentan en [docs/api/README.md](docs/api/README.md).
-Para volver a las vistas del portal y al resto de las pantallas de demostración,
-ejecuta Vite sin definir `VITE_API_URL`.
+Desde el acceso, crea una cuenta de consumidor y registra un reclamo. Entra con
+`supervisor@reclamos.test` y la contraseña local para revisarlo desde **Bandeja**.
+Puedes pedir antecedentes, abrir los recibidos y asignar el caso. El
+funcionario lo gestiona desde **Mis casos**. Después de publicar y cerrar, el
+consumidor puede recargar y leer el resultado. El administrador accede a
+**Usuarios internos** en su menú. Las cuentas se documentan en
+[docs/api/README.md](docs/api/README.md).
+Para abrir la demostración independiente con datos de muestra, ejecuta Vite
+sin definir `VITE_API_URL`. Para ensayar con PostgreSQL, la carga de 120 reclamos y
+Power BI, sigue [el guion de defensa](docs/defensa.md).
 
 #### Rutas de la demostración
 
@@ -170,10 +174,8 @@ El mes tiene 200 cierres: 174 en plazo (87 %) y 26 fuera de plazo; 3.280 días
 acumulados de resolución dan un promedio de 16,4 días. Se excluyen anulados.
 Estos valores describen el prototipo y no el desempeño real de SERNAC.
 
-La vista Indicadores es una propuesta visual para la futura presentación en
-Power BI; todavía no existe un informe conectado o incrustado. Las reglas y los
-contratos reales se acordarán con backend y analítica; estas pantallas solo
-presentan respuestas de ejemplo y filtran sus muestras locales.
+La vista Indicadores de la demo sigue mostrando las cifras del mockup.
+Para el análisis conectado a PostgreSQL usa [el proyecto de Power BI](analytics/README.md).
 
 Los tokens de la propuesta de sistema de diseño están en `src/styles/global.css` y los componentes
 compartidos iniciales son `Glass` (`components/ui/`) y `Backdrop`
@@ -230,7 +232,8 @@ Para probar en una base local vacía, habilita la carga de ejemplo antes del
 primer inicio. La carga SQL solo inserta estas cuentas y reclamos cuando
 la tabla de usuarios está vacía. Los reinicios conservan las cuentas, los
 reclamos y su seguimiento; mantén también `JWT_SECRET` si quieres conservar
-las sesiones. El portal del cliente y Power BI se integran por separado.
+las sesiones. Para cargar la muestra académica reproducible en SQL, sigue
+[los pasos de preparación de la defensa](docs/defensa.md).
 
 ### 5. Verificaciones locales
 
@@ -326,17 +329,10 @@ conflictos. Las reglas y los pasos para actualizar una rama están en
 
 ## Estado actual del desarrollo
 
-El repositorio incluye el panel operativo y dos composiciones de indicadores con
-datos de prueba; las otras vistas siguen siendo provisionales. También incluye
-`/health`, configuración de PostgreSQL y Alembic, verificaciones y documentación.
-
-El backend incluye login JWT, reclamos, asignaciones, historial y control de
-plazos. Los datos se guardan en memoria o en PostgreSQL mediante repositorios
-intercambiables. El frontend interno ya consume el login, la bandeja, la ficha
-y la asignación. Quedan por conectar las demás gestiones del funcionario,
-el portal del cliente y los seis KPI en Power BI. Los contratos propuestos
-están en [docs/api/README.md](docs/api/README.md).
-
-El equipo debe confirmar los contratos API, modelo de datos, roles, reglas de
-plazos, definición de KPI, identidad visual y reparto de módulos. Estas
-propuestas están en [docs/architecture.md](docs/architecture.md).
+La interfaz conectada permite registrar y seguir los casos desde el portal,
+revisar y asignar como supervisor, gestionar y cerrar como funcionario, y
+administrar cuentas internas. La API conserva autenticación JWT, permisos y
+repositorios en memoria o PostgreSQL. El [contrato API](docs/api/README.md) y la
+[arquitectura](docs/architecture.md) describen el alcance del flujo. Las
+[definiciones de Power BI](analytics/README.md) se ejecutan localmente mediante
+una cuenta PostgreSQL de solo lectura.

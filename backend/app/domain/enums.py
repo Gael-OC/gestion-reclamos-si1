@@ -7,6 +7,13 @@ class Rol(StrEnum):
     ADMINISTRADOR = "administrador"
     SUPERVISOR = "supervisor"
     FUNCIONARIO = "funcionario"
+    CLIENTE = "cliente"
+
+
+class OrigenReclamo(StrEnum):
+    PORTAL = "portal"
+    INTERNO = "interno"
+    HISTORICO = "historico"
 
 
 class EstadoReclamo(StrEnum):
@@ -45,6 +52,11 @@ class TipoEvento(StrEnum):
     REASIGNACION = "reasignacion"
     CAMBIO_ESTADO = "cambio_estado"
     GESTION = "gestion"
+    SOLICITUD_EMPRESA = "solicitud_empresa"
+    RESPUESTA_EMPRESA = "respuesta_empresa"
+    OTRA_GESTION_EMPRESA = "otra_gestion_empresa"
+    ANTECEDENTES_RECIBIDOS = "antecedentes_recibidos"
+    REVISION = "revision"
 
 
 class SituacionPlazo(StrEnum):

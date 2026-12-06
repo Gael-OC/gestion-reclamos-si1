@@ -59,8 +59,20 @@ class AuthTest(PruebaAPI):
         self.assertEqual(respuesta.json()["correo"], FUNCIONARIO_1)
 
     def test_usuario_desactivado_pierde_acceso(self) -> None:
-        encabezados_func = self.token(FUNCIONARIO_1)
-        funcionario_id = self.usuario_id(FUNCIONARIO_1)
+        correo = "funcionario-sin-casos@reclamos.test"
+        creado = self.client.post(
+            "/api/v1/usuarios",
+            json={
+                "nombre": "Funcionario sin casos",
+                "correo": correo,
+                "rol": "funcionario",
+                "contrasena": CONTRASENA_PRUEBA,
+            },
+            headers=self.token(ADMIN),
+        )
+        self.assertEqual(creado.status_code, 201, creado.text)
+        encabezados_func = self.token(correo)
+        funcionario_id = creado.json()["id"]
         respuesta = self.client.patch(
             f"/api/v1/usuarios/{funcionario_id}", json={"activo": False}, headers=self.token(ADMIN)
         )
@@ -111,6 +123,16 @@ class UsuariosTest(PruebaAPI):
             f"/api/v1/usuarios/{admin_id}", json={"activo": False}, headers=self.token(ADMIN)
         )
         self.assertEqual(respuesta.status_code, 422)
+
+    def test_funcionario_con_casos_activos_debe_reasignarlos(self) -> None:
+        funcionario_id = self.usuario_id(FUNCIONARIO_1)
+        encabezados = self.token(ADMIN)
+        for cambio in ({"activo": False}, {"rol": "supervisor"}):
+            respuesta = self.client.patch(
+                f"/api/v1/usuarios/{funcionario_id}", json=cambio, headers=encabezados
+            )
+            self.assertEqual(respuesta.status_code, 422, respuesta.text)
+        self.token(FUNCIONARIO_1)
 
 
 if __name__ == "__main__":

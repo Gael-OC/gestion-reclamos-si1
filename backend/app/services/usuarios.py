@@ -1,7 +1,8 @@
 from app.core.errores import Conflicto, NoEncontrado, ReglaNegocio
 from app.core.seguridad import hashear_contrasena
 from app.domain.entidades import Usuario
-from app.domain.enums import Rol
+from app.domain.enums import ESTADOS_ACTIVOS, Rol
+from app.repositories.base import FiltroReclamos
 from app.schemas.usuarios import UsuarioActualizar, UsuarioCrear
 from app.services.base import Servicio
 
@@ -32,6 +33,17 @@ class ServicioUsuarios(Servicio):
             cambios.get("activo") is False or cambios.get("rol", usuario.rol) != usuario.rol
         ):
             raise ReglaNegocio("No puedes desactivar tu propia cuenta ni cambiar tu rol.")
+        rol_nuevo = cambios.get("rol", usuario.rol)
+        if rol_nuevo != usuario.rol and Rol.CLIENTE in (usuario.rol, rol_nuevo):
+            raise ReglaNegocio("El perfil de consumidor no puede cambiarse a un rol interno.")
+        if usuario.rol == Rol.FUNCIONARIO and (
+            cambios.get("activo") is False or rol_nuevo != usuario.rol
+        ):
+            _, total = self.repos.reclamos.buscar(
+                FiltroReclamos(funcionario_id=usuario.id, estados=sorted(ESTADOS_ACTIVOS), limite=1)
+            )
+            if total:
+                raise ReglaNegocio("Reasigna los reclamos activos antes de cambiar esta cuenta.")
         if "contrasena" in cambios:
             usuario.hash_contrasena = hashear_contrasena(cambios.pop("contrasena"))
         for campo, valor in cambios.items():

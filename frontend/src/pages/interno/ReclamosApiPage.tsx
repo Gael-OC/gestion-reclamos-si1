@@ -7,6 +7,7 @@ import { Glass } from '@/components/ui/Glass'
 import { useAuth } from '@/features/auth/context'
 import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
 import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
+import { fechaCivil } from '@/features/interno/historialApi'
 import { useApiInterna, useConsulta } from '@/features/interno/useApiInterna'
 import type { PaginaReclamosApi } from '@/services/contratos'
 
@@ -15,6 +16,7 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
   const { usuario } = useAuth()
   const [params, setParams] = useSearchParams()
   const busqueda = params.get('buscar')?.trim() ?? ''
+  const cola = params.get('cola')
   const paginaSolicitada = params.get('pagina') ?? ''
   const pagina = /^[1-9]\d{0,8}$/.test(paginaSolicitada)
     ? Number(paginaSolicitada)
@@ -29,14 +31,37 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
     (signal: AbortSignal) => {
       const query = new URLSearchParams({ pagina: String(pagina) })
       if (bandeja) {
-        query.set('estado', 'ingresado')
-        query.set('sin_asignar', 'true')
+        if (cola === 'antecedentes') {
+          query.set('antecedentes_recibidos', 'true')
+        } else if (cola === 'vencido' || cola === 'por_vencer') {
+          query.set('situacion_plazo', cola)
+        } else {
+          query.set('estado', 'ingresado')
+          query.set('sin_asignar', 'true')
+          query.set('antecedentes_recibidos', 'false')
+        }
         query.set('orden', 'fecha_limite_asc')
+      } else if (usuario?.rol === 'funcionario') {
+        if (cola === 'cerrados') {
+          query.append('estado', 'cerrado')
+          query.append('estado', 'anulado')
+        } else {
+          for (const estado of [
+            'asignado',
+            'en_gestion',
+            'esperando_empresa',
+            'pendiente_antecedentes',
+          ]) {
+            query.append('estado', estado)
+          }
+          query.set('orden', 'fecha_limite_asc')
+        }
+        query.set('funcionario_id', usuario.id)
       }
       if (busqueda) query.set('q', busqueda)
       return solicitar<PaginaReclamosApi>(`/reclamos?${query}`, { signal })
     },
-    [solicitar, pagina, bandeja, busqueda],
+    [solicitar, pagina, bandeja, busqueda, cola, usuario],
   )
   const { datos, error, recargar } = useConsulta(consultar)
 
@@ -45,7 +70,17 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
     const texto = String(
       new FormData(event.currentTarget).get('buscar') ?? '',
     ).trim()
-    setParams(texto ? { buscar: texto } : {})
+    const query = new URLSearchParams()
+    if (cola) query.set('cola', cola)
+    if (texto) query.set('buscar', texto)
+    setParams(query)
+  }
+
+  function cambiarCola(valor: string) {
+    const query = new URLSearchParams()
+    if (valor) query.set('cola', valor)
+    if (busqueda) query.set('buscar', busqueda)
+    setParams(query)
   }
 
   function irAPagina(numero: number) {
@@ -60,10 +95,38 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
       <PageHeading
         title={titulo}
         subtitle={
-          bandeja ? 'Reclamos ingresados pendientes de asignación' : undefined
+          bandeja
+            ? 'Revisa ingresos, antecedentes recibidos y plazos'
+            : undefined
         }
       />
       <Glass className="flex min-h-0 flex-1 flex-col gap-4">
+        {(bandeja || usuario?.rol === 'funcionario') && (
+          <div className="flex flex-wrap gap-2">
+            {(bandeja
+              ? [
+                  ['', 'Por revisar'],
+                  ['antecedentes', 'Antecedentes recibidos'],
+                  ['vencido', 'Vencidos'],
+                  ['por_vencer', 'Por vencer'],
+                ]
+              : [
+                  ['', 'Activos'],
+                  ['cerrados', 'Cerrados'],
+                ]
+            ).map(([valor, etiqueta]) => (
+              <Button
+                key={valor}
+                size="sm"
+                aria-pressed={(cola ?? '') === valor}
+                variant={(cola ?? '') === valor ? 'ink' : 'glass'}
+                onClick={() => cambiarCola(valor)}
+              >
+                {etiqueta}
+              </Button>
+            ))}
+          </div>
+        )}
         <form
           className="flex flex-wrap items-center gap-2"
           onSubmit={buscar}
@@ -85,7 +148,9 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
             Buscar
           </Button>
           {busqueda && (
-            <Button onClick={() => setParams({})}>Limpiar búsqueda</Button>
+            <Button onClick={() => setParams(cola ? { cola } : {})}>
+              Limpiar búsqueda
+            </Button>
           )}
         </form>
 
@@ -107,11 +172,19 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
                           {reclamo.folio}
                         </p>
                         <p className="break-words font-medium">
-                          {reclamo.empresa_nombre}
+                          {reclamo.asunto ?? reclamo.empresa_nombre}
                         </p>
                         <p className="text-caption text-ink-muted">
                           {reclamo.consumidor_nombre} · {reclamo.categoria} ·{' '}
                           {reclamo.funcionario?.nombre ?? 'Sin asignar'}
+                        </p>
+                        <p className="mt-1 text-caption text-ink-muted">
+                          Fecha límite:{' '}
+                          {fechaCivil.format(
+                            new Date(reclamo.plazo.fecha_limite),
+                          )}
+                          {reclamo.antecedentes_recibidos &&
+                            ' · Antecedentes recibidos'}
                         </p>
                       </div>
                       <EstadoBadge estado={reclamo.estado} />

@@ -22,11 +22,14 @@ class UsuarioLeer(UsuarioResumen):
     activo: bool
 
 
-class UsuarioCrear(BaseModel):
+class RegistroCliente(BaseModel):
     nombre: Nombre
     correo: Correo
-    rol: Rol
     contrasena: Contrasena
+
+
+class UsuarioCrear(RegistroCliente):
+    rol: Rol
 
 
 class UsuarioActualizar(BaseModel):
