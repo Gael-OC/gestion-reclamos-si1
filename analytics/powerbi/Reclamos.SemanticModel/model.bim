@@ -1,0 +1,223 @@
+{
+  "name": "Reclamos",
+  "compatibilityLevel": 1601,
+  "model": {
+    "culture": "es-CL",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "sourceQueryCulture": "es-CL",
+    "expressions": [
+      {
+        "name": "Servidor",
+        "kind": "m",
+        "expression": "\"127.0.0.1:5432\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "BaseDatos",
+        "kind": "m",
+        "expression": "\"reclamos\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      }
+    ],
+    "tables": [
+      {
+        "name": "Reclamos",
+        "columns": [
+          {
+            "name": "Folio",
+            "dataType": "string",
+            "sourceColumn": "folio",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Estado",
+            "dataType": "string",
+            "sourceColumn": "estado",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Id responsable",
+            "dataType": "int64",
+            "sourceColumn": "id_responsable",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Responsable",
+            "dataType": "string",
+            "sourceColumn": "responsable",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Fecha de ingreso",
+            "dataType": "dateTime",
+            "sourceColumn": "fecha_ingreso",
+            "summarizeBy": "none",
+            "formatString": "dd-MM-yyyy"
+          },
+          {
+            "name": "Fecha límite",
+            "dataType": "dateTime",
+            "sourceColumn": "fecha_limite",
+            "summarizeBy": "none",
+            "formatString": "dd-MM-yyyy"
+          },
+          {
+            "name": "Fecha de cierre",
+            "dataType": "dateTime",
+            "sourceColumn": "fecha_cierre",
+            "summarizeBy": "none",
+            "formatString": "dd-MM-yyyy"
+          },
+          {
+            "name": "Corte",
+            "dataType": "dateTime",
+            "sourceColumn": "fecha_corte",
+            "summarizeBy": "none",
+            "formatString": "dd-MM-yyyy",
+            "isHidden": true
+          },
+          {
+            "name": "Mes de cierre",
+            "dataType": "dateTime",
+            "sourceColumn": "mes_cierre",
+            "summarizeBy": "none",
+            "formatString": "MMM yyyy",
+            "isHidden": true
+          },
+          {
+            "name": "Activo",
+            "dataType": "boolean",
+            "sourceColumn": "activo",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Días al límite",
+            "dataType": "int64",
+            "sourceColumn": "dias_al_limite",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Duración en días",
+            "dataType": "int64",
+            "sourceColumn": "dias_resolucion",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Cerró en plazo",
+            "dataType": "boolean",
+            "sourceColumn": "cerro_en_plazo",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "measures": [
+          {
+            "name": "Pendientes",
+            "expression": "COALESCE(CALCULATE(COUNTROWS('Reclamos'), 'Reclamos'[Activo] = TRUE()), 0)",
+            "formatString": "0"
+          },
+          {
+            "name": "Por vencer",
+            "expression": "COALESCE(CALCULATE([Pendientes], 'Reclamos'[Días al límite] >= 0, 'Reclamos'[Días al límite] <= 3), 0)",
+            "formatString": "0"
+          },
+          {
+            "name": "Vencidos",
+            "expression": "COALESCE(CALCULATE([Pendientes], 'Reclamos'[Días al límite] < 0), 0)",
+            "formatString": "0"
+          },
+          {
+            "name": "Carga por funcionario",
+            "expression": "CALCULATE(COUNTROWS('Reclamos'), 'Reclamos'[Activo] = TRUE(), NOT ISBLANK('Reclamos'[Id responsable]))",
+            "formatString": "0"
+          },
+          {
+            "name": "Sin asignar",
+            "expression": "COALESCE(CALCULATE([Pendientes], ISBLANK('Reclamos'[Id responsable])), 0)",
+            "formatString": "0"
+          },
+          {
+            "name": "Fecha de corte",
+            "expression": "MAX('Reclamos'[Corte])",
+            "formatString": "dd-MM-yyyy"
+          },
+          {
+            "name": "Período",
+            "expression": "IF(ISFILTERED('Periodos'[Mes de cierre]), IF(HASONEVALUE('Periodos'[Mes de cierre]), FORMAT(SELECTEDVALUE('Periodos'[Mes de cierre]), \"MMM yyyy\", \"es-CL\"), \"Selección\"), FORMAT(MAX('Periodos'[Mes de cierre]), \"MMM yyyy\", \"es-CL\"))"
+          },
+          {
+            "name": "Cierres",
+            "expression": "VAR MesActual = MAXX(ALL('Periodos'), 'Periodos'[Mes de cierre])\nVAR Meses = FILTER(VALUES('Periodos'[Mes de cierre]),\n    ISFILTERED('Periodos'[Mes de cierre]) || 'Periodos'[Mes de cierre] = MesActual)\nRETURN COALESCE(CALCULATE(COUNTROWS('Reclamos'), 'Reclamos'[Estado] = \"cerrado\", TREATAS(Meses, 'Reclamos'[Mes de cierre])), 0)",
+            "formatString": "0"
+          },
+          {
+            "name": "Días de resolución",
+            "expression": "VAR MesActual = MAXX(ALL('Periodos'), 'Periodos'[Mes de cierre])\nVAR Meses = FILTER(VALUES('Periodos'[Mes de cierre]),\n    ISFILTERED('Periodos'[Mes de cierre]) || 'Periodos'[Mes de cierre] = MesActual)\nRETURN CALCULATE(AVERAGE('Reclamos'[Duración en días]), 'Reclamos'[Estado] = \"cerrado\", TREATAS(Meses, 'Reclamos'[Mes de cierre]))",
+            "formatString": "0.0"
+          },
+          {
+            "name": "Proporción en plazo",
+            "expression": "DIVIDE(CALCULATE([Cierres], 'Reclamos'[Cerró en plazo] = TRUE()), [Cierres])",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Resolución promedio",
+            "expression": "IF(ISBLANK([Días de resolución]), \"Sin datos\", FORMAT([Días de resolución], \"0.0\", \"es-CL\") & \" días\")"
+          },
+          {
+            "name": "Cumplimiento de plazos",
+            "expression": "IF(ISBLANK([Proporción en plazo]), \"Sin datos\", FORMAT([Proporción en plazo], \"0.0%\", \"es-CL\"))"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Reclamos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fuente = PostgreSQL.Database(Servidor, BaseDatos),",
+                "    Vista = Fuente{[Schema=\"analitica\", Item=\"reclamos_operacionales\"]}[Data],",
+                "    Columnas = Table.SelectColumns(Vista, {\"folio\", \"estado\", \"id_responsable\", \"responsable\", \"fecha_ingreso\", \"fecha_limite\", \"fecha_cierre\", \"fecha_corte\", \"mes_cierre\", \"activo\", \"dias_al_limite\", \"dias_resolucion\", \"cerro_en_plazo\"})",
+                "in",
+                "    Columnas"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "Periodos",
+        "columns": [
+          {
+            "name": "Mes de cierre",
+            "dataType": "dateTime",
+            "sourceColumn": "mes",
+            "summarizeBy": "none",
+            "formatString": "MMM yyyy"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Periodos",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fuente = PostgreSQL.Database(Servidor, BaseDatos),",
+                "    Vista = Fuente{[Schema=\"analitica\", Item=\"periodos\"]}[Data],",
+                "    Columnas = Table.SelectColumns(Vista, {\"mes\"})",
+                "in",
+                "    Columnas"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

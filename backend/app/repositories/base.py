@@ -8,8 +8,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal, Protocol
+from uuid import UUID
 
-from app.domain.entidades import EventoSeguimiento, Reclamo, Usuario
+from app.domain.entidades import AporteAntecedente, EventoSeguimiento, Reclamo, Usuario
 from app.domain.enums import EstadoReclamo, Rol
 
 OrdenReclamos = Literal[
@@ -26,6 +27,9 @@ class FiltroReclamos:
     sin_asignar: bool = False
     # Reclamos visibles para un funcionario: asignados a él o registrados por él.
     visible_para_usuario_id: int | None = None
+    consumidor_id: int | None = None
+    antecedentes_recibidos: bool | None = None
+    operacion_portal: UUID | None = None
     fecha_limite_desde: date | None = None
     fecha_limite_hasta: date | None = None
     texto: str | None = None
@@ -70,6 +74,8 @@ class EventoRepository(Protocol):
     def agregar(self, evento: EventoSeguimiento) -> EventoSeguimiento: ...
 
     def listar_por_reclamo(self, reclamo_id: int) -> list[EventoSeguimiento]: ...
+
+    def guardar_antecedente(self, antecedente: AporteAntecedente) -> None: ...
 
 
 @dataclass(slots=True)

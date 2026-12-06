@@ -7,7 +7,7 @@ académico ficticio de la UCN, sin vínculo institucional con SERNAC.
 flowchart LR
     F["Frontend: React en el navegador"] -->|"API REST / JSON"| B["Backend: FastAPI"]
     B -->|"SQLAlchemy"| D[(PostgreSQL)]
-    P["Power BI: integración futura"] -->|"Solo lectura, preferentemente vistas SQL"| D
+    P["Power BI Desktop"] -->|"Solo lectura de vistas SQL"| D
 ```
 
 - **Presentación — frontend:** React, TypeScript, Vite, Tailwind CSS y React Router.
@@ -23,9 +23,9 @@ flowchart LR
   depender de FastAPI ni de SQLAlchemy.
 - **Datos — PostgreSQL:** persistencia e integridad. SQLAlchemy prepara conexiones;
   Alembic administra los cambios del esquema junto con los modelos acordados.
-- **Analítica futura:** Power BI consultará PostgreSQL con una cuenta separada de
-  solo lectura, preferentemente mediante vistas SQL. Esa cuenta, las vistas y
-  los seis KPI se definirán después. No usar la cuenta de desarrollo en Power BI.
+- **Analítica:** el proyecto PBIP importa el origen operacional mediante vistas
+  SQL y una identidad de solo lectura. Un refresco manual recupera el nuevo
+  corte operativo y los cierres de cada período.
 
 En modo SQL, el flujo es navegador → API REST JSON → backend → PostgreSQL; la respuesta
 regresa por la misma API. El navegador nunca se conecta directamente a la base.
@@ -36,6 +36,40 @@ levanta PostgreSQL, publicado en `127.0.0.1`, con un volumen persistente.
 
 `/health` comprueba el proceso HTTP sin consultar la base. El flujo interno
 puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
+
+## Recorrido conectado P0
+
+- `AppRouter` elige la demostración local si `VITE_API_URL` está vacía y el
+  recorrido conectado si está definida. En el segundo modo, portal y espacio
+  interno usan la misma API y guardan la sesión en `sessionStorage`.
+- `cliente` representa al consumidor. El alta pública asigna este rol en el
+  servidor. `id_consumidor` determina la pertenencia del caso, mientras que
+  `registrado_por_id` conserva la autoría del ingreso. El alta del portal
+  vincula empresa, comuna y clasificación. Las categorías adicionales del
+  catálogo se pueden homologar después. La migración reetiqueta como `interno`
+  los registros anteriores que no satisfacen el contrato del portal.
+- Un aporte en texto se almacena en `antecedente` y crea un evento público.
+  Devuelve el caso a `ingresado` si está sin asignar o a `en_gestion` si hay
+  responsable. La bandeja de **Antecedentes recibidos** lo retiene hasta
+  asignarlo, confirmar la revisión, pedir más información o terminarlo.
+- El funcionario registra el análisis, la gestión con la empresa y la respuesta
+  o ausencia. El contacto con la empresa ocurre fuera del sistema. Cerrar
+  publica el mensaje y registra la fecha y el evento en una transacción. El
+  portal elimina responsables y autores internos de la respuesta y consume
+  solamente los eventos marcados como comunicables.
+- La gestión de accesos pertenece al administrador. Quien tiene casos activos
+  debe reasignarlos antes de que el administrador cambie su perfil o lo
+  desactive. El SQL de la defensa y la carga breve de prueba sirven a
+  propósitos distintos. La carga de defensa es repetible y agrega 120 casos
+  sintéticos del portal.
+- La vista `analitica.reclamos_operacionales` restringe la población del informe a
+  casos del portal y excluye anulados. `analitica.periodos` proporciona meses
+  incluso cuando no hay cierres. El panel interno usa el estado actual para
+  priorizar y el informe conserva el corte de su última importación.
+
+Las secciones de propuestas y mockups que siguen describen etapas anteriores.
+El contrato de esta integración está en [API](api/README.md) y el orden de
+ejecución de la defensa, en [el guion](defensa.md).
 
 ## Base del backend (propuesta)
 

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.deps import PlazosDep, PresentadorDep, UsuarioActual
+from app.domain.enums import Rol
 from app.schemas.reclamos import ReclamoResumen, ResumenPlazos
 
 router = APIRouter(prefix="/plazos", tags=["control de plazos"])
@@ -11,7 +12,10 @@ def alertas(
     usuario: UsuarioActual, servicio: PlazosDep, presentador: PresentadorDep
 ) -> list[ReclamoResumen]:
     """Reclamos activos vencidos o por vencer, del más urgente al menos urgente."""
-    return [presentador.resumen(r) for r in servicio.alertas(usuario)]
+    return [
+        presentador.resumen(r, publico=usuario.rol == Rol.CLIENTE)
+        for r in servicio.alertas(usuario)
+    ]
 
 
 @router.get("/resumen", response_model=ResumenPlazos)

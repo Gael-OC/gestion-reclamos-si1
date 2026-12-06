@@ -19,15 +19,24 @@ import { useReclamosDemo } from '../demo/context'
 import { MERCADOS } from '../listado/mockData'
 import { fechaLarga, hoy, sumarDias } from '@/lib/fechas'
 import { PLAZO_DIAS } from '../estados'
-import { type NuevoReclamoDatos, type ReclamoListado } from '../listado/model'
+import type { NuevoReclamoDatos } from '../listado/model'
 import { validarNuevoReclamo } from './validacion'
 
 const comunas = [
+  'Andacollo',
+  'Canela',
+  'Combarbalá',
   'Coquimbo',
   'Illapel',
+  'La Higuera',
   'La Serena',
+  'Los Vilos',
   'Monte Patria',
   'Ovalle',
+  'Paiguano',
+  'Punitaqui',
+  'Río Hurtado',
+  'Salamanca',
   'Vicuña',
 ]
 const vacio: NuevoReclamoDatos = {
@@ -37,24 +46,62 @@ const vacio: NuevoReclamoDatos = {
   comuna: '',
   descripcion: '',
 }
-/** Formulario del portal: el consumidor registra su reclamo (inicio del BPMN). */
+type ReclamoRegistrado = {
+  id: string
+  folio: string
+  asunto: string
+  limite: string
+}
+type Registrar = (
+  datos: NuevoReclamoDatos,
+  operacion: string,
+) => Promise<ReclamoRegistrado>
+
 export function ReclamoForm() {
-  const navigate = useNavigate()
   const { registrar } = useReclamosDemo()
+  return (
+    <FormularioReclamo
+      registrar={async (datos) => {
+        const reclamo = registrar(datos)
+        return {
+          id: reclamo.id,
+          folio: reclamo.id,
+          asunto: reclamo.asunto,
+          limite: fechaLarga(sumarDias(hoy(), PLAZO_DIAS)),
+        }
+      }}
+    />
+  )
+}
+
+/** Recibe el registro y el plazo desde el proveedor del entorno. */
+export function FormularioReclamo({
+  registrar,
+  conectado = false,
+}: {
+  registrar: Registrar
+  conectado?: boolean
+}) {
+  const navigate = useNavigate()
   const [datos, setDatos] = useState<NuevoReclamoDatos>(vacio)
   const [errores, setErrores] = useState<
     Partial<Record<keyof NuevoReclamoDatos, string>>
   >({})
-  const [registrado, setRegistrado] = useState<ReclamoListado | null>(null)
+  const [registrado, setRegistrado] = useState<ReclamoRegistrado | null>(null)
+  const [operacion, setOperacion] = useState(() => crypto.randomUUID())
+  const [enviando, setEnviando] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState('')
   const completos = Object.values(datos).filter((value) => value.trim()).length
 
   function cambiar(campo: keyof NuevoReclamoDatos, value: string) {
     setDatos((prev) => ({ ...prev, [campo]: value }))
     setErrores((prev) => ({ ...prev, [campo]: undefined }))
+    setErrorEnvio('')
   }
 
-  function enviar(event: FormEvent<HTMLFormElement>) {
+  async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (enviando) return
     const nuevosErrores = validarNuevoReclamo(datos)
     setErrores(nuevosErrores)
     const primero = Object.keys(nuevosErrores)[0]
@@ -68,7 +115,19 @@ export function ReclamoForm() {
       empresa: datos.empresa.trim(),
       descripcion: datos.descripcion.trim(),
     }
-    setRegistrado(registrar(limpios))
+    setEnviando(true)
+    setErrorEnvio('')
+    try {
+      setRegistrado(await registrar(limpios, operacion))
+    } catch (error) {
+      setErrorEnvio(
+        error instanceof Error
+          ? error.message
+          : 'No pudimos registrar el reclamo.',
+      )
+    } finally {
+      setEnviando(false)
+    }
   }
 
   if (registrado) {
@@ -81,14 +140,14 @@ export function ReclamoForm() {
           <h2 className="mt-5 text-display" role="status">
             Reclamo registrado
           </h2>
-          <p className="mt-3 font-mono text-title">{registrado.id}</p>
+          <p className="mt-3 font-mono text-title">{registrado.folio}</p>
           <p className="mt-2 break-words text-body text-ink-muted">
             {registrado.asunto}
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <EstadoBadge estado="ingresado" />
             <span className="pill pill-neutral">
-              Fecha límite {fechaLarga(sumarDias(hoy(), PLAZO_DIAS))}
+              Fecha límite {registrado.limite}
             </span>
           </div>
           <p className="mt-6 text-caption text-ink-muted">
@@ -109,6 +168,7 @@ export function ReclamoForm() {
                 setDatos(vacio)
                 setErrores({})
                 setRegistrado(null)
+                setOperacion(crypto.randomUUID())
               }}
             >
               Registrar otro
@@ -123,7 +183,11 @@ export function ReclamoForm() {
     <form
       noValidate
       onSubmit={enviar}
-      className="grid min-h-0 flex-1 gap-6 lg:grid-cols-3 compact:gap-5"
+      className={
+        conectado
+          ? 'grid w-full max-w-4xl content-start'
+          : 'grid min-h-0 flex-1 gap-6 lg:grid-cols-3 compact:gap-5'
+      }
     >
       <Glass
         title="Antecedentes del reclamo"
@@ -131,12 +195,24 @@ export function ReclamoForm() {
         className="flex min-h-0 flex-col lg:col-span-2 compact:p-4"
       >
         <div className="min-h-0 flex-1 tall:overflow-y-auto tall:pr-1">
+          {errorEnvio && (
+            <p role="alert" className="mb-4 text-body text-danger">
+              {errorEnvio}
+            </p>
+          )}
           {Object.values(errores).some(Boolean) && (
             <p role="alert" className="mb-4 text-caption text-danger">
               Revise los campos marcados para continuar.
             </p>
           )}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <fieldset
+            disabled={enviando}
+            className={
+              conectado
+                ? 'grid min-w-0 gap-3 sm:grid-cols-3'
+                : 'grid min-w-0 gap-4 sm:grid-cols-2'
+            }
+          >
             <TextField
               id="nuevo-asunto"
               label="Asunto"
@@ -146,7 +222,7 @@ export function ReclamoForm() {
               maxLength={120}
               required
               error={errores.asunto}
-              className="sm:col-span-2"
+              className="sm:col-span-full"
             />
             <TextField
               id="nuevo-empresa"
@@ -181,7 +257,7 @@ export function ReclamoForm() {
               ]}
               required
               error={errores.mercado}
-              className="sm:col-span-2"
+              className={conectado ? undefined : 'sm:col-span-2'}
             />
             <TextField
               id="nuevo-descripcion"
@@ -194,84 +270,89 @@ export function ReclamoForm() {
               required
               error={errores.descripcion}
               hint={`${datos.descripcion.length.toLocaleString('es-CL')} / 2.000 caracteres`}
-              className="sm:col-span-2"
+              className="sm:col-span-full"
             />
-          </div>
+          </fieldset>
         </div>
         <div className="mt-4 flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-glass-shade pt-4">
           <Button
             variant="ghost"
             icon={ArrowLeft}
             onClick={() => navigate('/portal/reclamos')}
+            disabled={enviando}
           >
             Cancelar
           </Button>
-          <Button variant="ink" icon={Plus} type="submit">
-            Registrar reclamo
+          <Button variant="ink" icon={Plus} type="submit" disabled={enviando}>
+            {enviando ? 'Registrando…' : 'Registrar reclamo'}
           </Button>
         </div>
       </Glass>
 
-      <Glass className="flex min-w-0 flex-col gap-5 lg:min-h-0 compact:p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-title">Resumen del registro</h2>
-          <span className="pill pill-neutral">{completos} / 5</span>
-        </div>
-        <div className="min-h-0 flex-1 space-y-5 tall:overflow-y-auto tall:pr-1">
-          <div className="glass-tile rounded-md p-4">
-            <span className="mb-3 inline-flex size-9 items-center justify-center rounded-full bg-glass-strong shadow-tile">
-              <FileText size={18} strokeWidth={1.6} aria-hidden />
-            </span>
-            <p className="break-words text-title">
-              {datos.asunto.trim() || 'Tu nuevo reclamo'}
-            </p>
-            <p className="mt-2 flex items-start gap-2 break-words text-caption text-ink-muted">
-              <Building2
-                size={14}
-                strokeWidth={1.6}
-                className="mt-0.5 shrink-0"
-                aria-hidden
-              />
-              <span className="min-w-0 break-words">
-                {datos.empresa.trim() || 'Empresa por completar'}
-              </span>
-            </p>
-            <p className="mt-2 flex items-start gap-2 text-caption text-ink-muted">
-              <MapPin
-                size={14}
-                strokeWidth={1.6}
-                className="mt-0.5 shrink-0"
-                aria-hidden
-              />
-              {datos.comuna || 'Comuna por seleccionar'}
-            </p>
-            <p className="mt-2 text-caption text-ink-muted">
-              {datos.mercado || 'Mercado por seleccionar'}
-            </p>
+      {!conectado && (
+        <Glass className="flex min-w-0 flex-col gap-5 lg:min-h-0 compact:p-4">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-title">Resumen del registro</h2>
+            <span className="pill pill-neutral">{completos} / 5</span>
           </div>
-          <dl className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption text-ink-muted">Estado inicial</dt>
-              <dd>
-                <EstadoBadge estado="ingresado" />
-              </dd>
+          <div className="min-h-0 flex-1 space-y-5 tall:overflow-y-auto tall:pr-1">
+            <div className="glass-tile rounded-md p-4">
+              <span className="mb-3 inline-flex size-9 items-center justify-center rounded-full bg-glass-strong shadow-tile">
+                <FileText size={18} strokeWidth={1.6} aria-hidden />
+              </span>
+              <p className="break-words text-title">
+                {datos.asunto.trim() || 'Tu nuevo reclamo'}
+              </p>
+              <p className="mt-2 flex items-start gap-2 break-words text-caption text-ink-muted">
+                <Building2
+                  size={14}
+                  strokeWidth={1.6}
+                  className="mt-0.5 shrink-0"
+                  aria-hidden
+                />
+                <span className="min-w-0 break-words">
+                  {datos.empresa.trim() || 'Empresa por completar'}
+                </span>
+              </p>
+              <p className="mt-2 flex items-start gap-2 text-caption text-ink-muted">
+                <MapPin
+                  size={14}
+                  strokeWidth={1.6}
+                  className="mt-0.5 shrink-0"
+                  aria-hidden
+                />
+                {datos.comuna || 'Comuna por seleccionar'}
+              </p>
+              <p className="mt-2 text-caption text-ink-muted">
+                {datos.mercado || 'Mercado por seleccionar'}
+              </p>
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption text-ink-muted">Fecha límite</dt>
-              <dd className="text-label">
-                {fechaLarga(sumarDias(hoy(), PLAZO_DIAS))}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <dt className="text-caption text-ink-muted">Fecha de ingreso</dt>
-              <dd className="flex items-center gap-1.5 text-label">
-                <CalendarDays size={14} strokeWidth={1.6} aria-hidden />
-                {fechaLarga(hoy())}
-              </dd>
-            </div>
-          </dl>
-        </div>
-      </Glass>
+            <dl className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-caption text-ink-muted">Estado inicial</dt>
+                <dd>
+                  <EstadoBadge estado="ingresado" />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-caption text-ink-muted">Fecha límite</dt>
+                <dd className="text-label">
+                  {fechaLarga(sumarDias(hoy(), PLAZO_DIAS))}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-caption text-ink-muted">
+                  Fecha de ingreso
+                </dt>
+                <dd className="flex items-center gap-1.5 text-label">
+                  <CalendarDays size={14} strokeWidth={1.6} aria-hidden />
+                  {fechaLarga(hoy())}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </Glass>
+      )}
     </form>
   )
 }

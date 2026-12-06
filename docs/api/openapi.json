@@ -84,6 +84,48 @@
         }
       }
     },
+    "/api/v1/auth/registro": {
+      "post": {
+        "tags": [
+          "autenticación"
+        ],
+        "summary": "Registrar Cliente",
+        "description": "Crea una cuenta de consumidor e inicia su sesión.",
+        "operationId": "registrar_cliente_api_v1_auth_registro_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegistroCliente"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/me": {
       "get": {
         "tags": [
@@ -407,6 +449,22 @@
             }
           },
           {
+            "name": "antecedentes_recibidos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Antecedentes Recibidos"
+            }
+          },
+          {
             "name": "situacion_plazo",
             "in": "query",
             "required": false,
@@ -612,6 +670,83 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/reclamos/portal": {
+      "post": {
+        "tags": [
+          "reclamos"
+        ],
+        "summary": "Crear Reclamo Portal",
+        "description": "El consumidor asociado al caso se toma de la sesión.",
+        "operationId": "crear_reclamo_portal_api_v1_reclamos_portal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReclamoPortalCrear"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclamoDetalle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reclamo no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/reclamos/{reclamo_id}": {
@@ -967,13 +1102,197 @@
         }
       }
     },
+    "/api/v1/reclamos/{reclamo_id}/antecedentes": {
+      "post": {
+        "tags": [
+          "reclamos"
+        ],
+        "summary": "Aportar Antecedentes",
+        "operationId": "aportar_antecedentes_api_v1_reclamos__reclamo_id__antecedentes_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reclamo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reclamo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AporteSolicitud"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclamoDetalle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reclamo no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No válido en el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reclamos/{reclamo_id}/revision": {
+      "post": {
+        "tags": [
+          "reclamos"
+        ],
+        "summary": "Revisar Antecedentes",
+        "operationId": "revisar_antecedentes_api_v1_reclamos__reclamo_id__revision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "reclamo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Reclamo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclamoDetalle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin permiso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Reclamo no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No válido en el estado actual",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRespuesta"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reclamos/{reclamo_id}/gestiones": {
       "post": {
         "tags": [
           "reclamos"
         ],
         "summary": "Registrar Gestion",
-        "description": "Registra una gestión (llamada, correo, oficio, nota) sin cambiar el estado.",
+        "description": "Registra una nota interna o una gestión que avanza el expediente.",
         "operationId": "registrar_gestion_api_v1_reclamos__reclamo_id__gestiones_post",
         "security": [
           {
@@ -1315,6 +1634,21 @@
   },
   "components": {
     "schemas": {
+      "AporteSolicitud": {
+        "properties": {
+          "contenido": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Contenido"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contenido"
+        ],
+        "title": "AporteSolicitud"
+      },
       "AsignacionSolicitud": {
         "properties": {
           "funcionario_id": {
@@ -1531,6 +1865,34 @@
             "examples": [
               "Se envió oficio a la empresa por correo."
             ]
+          },
+          "accion": {
+            "type": "string",
+            "enum": [
+              "nota",
+              "analizar",
+              "solicitar_empresa",
+              "registrar_respuesta"
+            ],
+            "title": "Accion",
+            "default": "nota"
+          },
+          "responder_antes_de": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responder Antes De"
+          },
+          "otra_gestion": {
+            "type": "boolean",
+            "title": "Otra Gestion",
+            "default": false
           }
         },
         "type": "object",
@@ -1569,6 +1931,15 @@
           "contrasena"
         ],
         "title": "LoginSolicitud"
+      },
+      "OrigenReclamo": {
+        "type": "string",
+        "enum": [
+          "portal",
+          "interno",
+          "historico"
+        ],
+        "title": "OrigenReclamo"
       },
       "Pagina_ReclamoResumen_": {
         "properties": {
@@ -1848,6 +2219,26 @@
             "type": "string",
             "title": "Folio"
           },
+          "asunto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asunto"
+          },
+          "origen": {
+            "$ref": "#/components/schemas/OrigenReclamo",
+            "default": "interno"
+          },
+          "antecedentes_recibidos": {
+            "type": "boolean",
+            "title": "Antecedentes Recibidos",
+            "default": false
+          },
           "estado": {
             "$ref": "#/components/schemas/EstadoReclamo"
           },
@@ -1883,6 +2274,17 @@
           },
           "plazo": {
             "$ref": "#/components/schemas/PlazoLeer"
+          },
+          "comuna": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comuna"
           },
           "consumidor_rut": {
             "anyOf": [
@@ -1995,6 +2397,76 @@
         ],
         "title": "ReclamoDetalle"
       },
+      "ReclamoPortalCrear": {
+        "properties": {
+          "operacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operacion"
+          },
+          "asunto": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Asunto"
+          },
+          "empresa": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Empresa"
+          },
+          "mercado": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Mercado"
+          },
+          "comuna": {
+            "type": "string",
+            "enum": [
+              "Andacollo",
+              "Canela",
+              "Combarbalá",
+              "Coquimbo",
+              "Illapel",
+              "La Higuera",
+              "La Serena",
+              "Los Vilos",
+              "Monte Patria",
+              "Ovalle",
+              "Paiguano",
+              "Punitaqui",
+              "Río Hurtado",
+              "Salamanca",
+              "Vicuña"
+            ],
+            "title": "Comuna"
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 5000,
+            "minLength": 10,
+            "title": "Descripcion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "asunto",
+          "empresa",
+          "mercado",
+          "comuna",
+          "descripcion"
+        ],
+        "title": "ReclamoPortalCrear"
+      },
       "ReclamoResumen": {
         "properties": {
           "id": {
@@ -2004,6 +2476,26 @@
           "folio": {
             "type": "string",
             "title": "Folio"
+          },
+          "asunto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asunto"
+          },
+          "origen": {
+            "$ref": "#/components/schemas/OrigenReclamo",
+            "default": "interno"
+          },
+          "antecedentes_recibidos": {
+            "type": "boolean",
+            "title": "Antecedentes Recibidos",
+            "default": false
           },
           "estado": {
             "$ref": "#/components/schemas/EstadoReclamo"
@@ -2058,6 +2550,34 @@
         "title": "ReclamoResumen",
         "description": "Fila del listado de reclamos."
       },
+      "RegistroCliente": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Nombre"
+          },
+          "correo": {
+            "type": "string",
+            "maxLength": 254,
+            "title": "Correo"
+          },
+          "contrasena": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Contrasena"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "correo",
+          "contrasena"
+        ],
+        "title": "RegistroCliente"
+      },
       "ResumenPlazos": {
         "properties": {
           "fecha_corte": {
@@ -2103,7 +2623,8 @@
         "enum": [
           "administrador",
           "supervisor",
-          "funcionario"
+          "funcionario",
+          "cliente"
         ],
         "title": "Rol",
         "description": "Roles de usuario (propuesta pendiente de confirmar por el equipo)."
@@ -2129,7 +2650,12 @@
           "asignacion",
           "reasignacion",
           "cambio_estado",
-          "gestion"
+          "gestion",
+          "solicitud_empresa",
+          "respuesta_empresa",
+          "otra_gestion_empresa",
+          "antecedentes_recibidos",
+          "revision"
         ],
         "title": "TipoEvento",
         "description": "Tipos de evento del historial de seguimiento de un reclamo."
@@ -2230,22 +2756,22 @@
             "maxLength": 254,
             "title": "Correo"
           },
-          "rol": {
-            "$ref": "#/components/schemas/Rol"
-          },
           "contrasena": {
             "type": "string",
             "maxLength": 128,
             "minLength": 8,
             "title": "Contrasena"
+          },
+          "rol": {
+            "$ref": "#/components/schemas/Rol"
           }
         },
         "type": "object",
         "required": [
           "nombre",
           "correo",
-          "rol",
-          "contrasena"
+          "contrasena",
+          "rol"
         ],
         "title": "UsuarioCrear"
       },

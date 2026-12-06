@@ -7,7 +7,7 @@ export function useApiInterna() {
   return useCallback(
     async <T>(
       ruta: string,
-      opciones?: { signal?: AbortSignal; cuerpo?: object },
+      opciones?: { signal?: AbortSignal; cuerpo?: object; metodo?: 'PATCH' },
     ) => {
       try {
         return await solicitar<T>(ruta, { ...opciones, token })

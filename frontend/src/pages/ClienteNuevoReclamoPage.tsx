@@ -1,5 +1,12 @@
 import { PageHeading } from '@/components/layout/PageHeading'
-import { ReclamoForm } from '@/features/reclamos/registro/ReclamoForm'
+import {
+  FormularioReclamo,
+  ReclamoForm,
+} from '@/features/reclamos/registro/ReclamoForm'
+import { useApiInterna } from '@/features/interno/useApiInterna'
+import { fechaLarga } from '@/lib/fechas'
+import { apiConfigurada } from '@/services/api'
+import type { DetalleReclamoApi } from '@/services/contratos'
 
 export function ClienteNuevoReclamoPage() {
   return (
@@ -8,7 +15,29 @@ export function ClienteNuevoReclamoPage() {
         title="Nuevo reclamo"
         subtitle="Cuéntanos qué ocurrió y qué solución solicitas"
       />
-      <ReclamoForm />
+      {apiConfigurada ? <RegistroConectado /> : <ReclamoForm />}
     </div>
+  )
+}
+
+function RegistroConectado() {
+  const solicitar = useApiInterna()
+  return (
+    <FormularioReclamo
+      conectado
+      registrar={async (datos, operacion) => {
+        const reclamo = await solicitar<DetalleReclamoApi>('/reclamos/portal', {
+          cuerpo: { ...datos, operacion },
+        })
+        return {
+          id: String(reclamo.id),
+          folio: reclamo.folio,
+          asunto: reclamo.asunto ?? datos.asunto,
+          limite: fechaLarga(
+            new Date(reclamo.plazo.fecha_limite + 'T12:00:00'),
+          ),
+        }
+      }}
+    />
   )
 }
