@@ -17,12 +17,12 @@ const nav = [
   { to: '/portal/perfil', label: 'Mi cuenta', icon: UserRound, end: false },
 ]
 
-export function ClienteLayout() {
+export function ClienteLayout({ conectado = false }: { conectado?: boolean }) {
   const { usuario, cerrarSesion } = useAuth()
   return (
     <div className="flex min-h-dvh gap-6 px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:px-10 lg:py-8 xl:px-16 compact:gap-5 compact:py-5">
       <SideRail
-        items={nav}
+        items={conectado ? nav.filter((item) => item.to !== '/portal') : nav}
         usuario={usuario?.nombre ?? ''}
         onSalir={cerrarSesion}
         mostrarNotificaciones={false}

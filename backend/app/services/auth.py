@@ -12,7 +12,10 @@ class ServicioAuth(Servicio):
             raise NoAutenticado("Correo o contraseña incorrectos.")
         if not usuario.activo:
             raise NoAutenticado("La cuenta está desactivada.")
-        return crear_token(usuario.id, usuario.rol, self.settings), usuario
+        return self.emitir_token(usuario), usuario
+
+    def emitir_token(self, usuario: Usuario) -> TokenEmitido:
+        return crear_token(usuario.id, usuario.rol, self.settings)
 
     def usuario_desde_token(self, token: str) -> Usuario:
         usuario = self.repos.usuarios.obtener(leer_token(token, self.settings))

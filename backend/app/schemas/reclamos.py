@@ -1,9 +1,10 @@
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.domain.enums import CanalIngreso, EstadoReclamo, SituacionPlazo, TipoEvento
+from app.domain.enums import CanalIngreso, EstadoReclamo, OrigenReclamo, SituacionPlazo, TipoEvento
 from app.schemas.usuarios import UsuarioResumen
 from app.schemas.validadores import Correo, Rut
 
@@ -28,6 +29,37 @@ class _DatosReclamo(BaseModel):
 
 class ReclamoCrear(_DatosReclamo):
     canal: CanalIngreso = CanalIngreso.PRESENCIAL
+
+
+class ReclamoPortalCrear(BaseModel):
+    operacion: UUID | None = None
+    asunto: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
+    empresa: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=100)]
+    mercado: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+    comuna: Literal[
+        "Andacollo",
+        "Canela",
+        "Combarbalá",
+        "Coquimbo",
+        "Illapel",
+        "La Higuera",
+        "La Serena",
+        "Los Vilos",
+        "Monte Patria",
+        "Ovalle",
+        "Paiguano",
+        "Punitaqui",
+        "Río Hurtado",
+        "Salamanca",
+        "Vicuña",
+    ]
+    descripcion: TextoLargo
+
+
+class AporteSolicitud(BaseModel):
+    contenido: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=10, max_length=2000)
+    ]
 
 
 class ReclamoActualizar(BaseModel):
@@ -57,6 +89,9 @@ class ReclamoResumen(BaseModel):
 
     id: int
     folio: str
+    asunto: str | None = None
+    origen: OrigenReclamo = OrigenReclamo.INTERNO
+    antecedentes_recibidos: bool = False
     estado: EstadoReclamo
     consumidor_nombre: str
     empresa_nombre: str
@@ -68,6 +103,7 @@ class ReclamoResumen(BaseModel):
 
 
 class ReclamoDetalle(ReclamoResumen):
+    comuna: str | None = None
     consumidor_rut: str | None
     consumidor_correo: str | None
     consumidor_telefono: str | None
@@ -89,6 +125,9 @@ class CambioEstadoSolicitud(BaseModel):
 
 class GestionSolicitud(BaseModel):
     descripcion: Comentario = Field(examples=["Se envió oficio a la empresa por correo."])
+    accion: Literal["nota", "analizar", "solicitar_empresa", "registrar_respuesta"] = "nota"
+    responder_antes_de: date | None = None
+    otra_gestion: bool = False
 
 
 class AsignacionSolicitud(BaseModel):

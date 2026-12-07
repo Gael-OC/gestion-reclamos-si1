@@ -5,7 +5,7 @@ export type RolInterno = 'administrador' | 'supervisor' | 'funcionario'
 export type UsuarioResumenApi = {
   id: number
   nombre: string
-  rol: RolInterno
+  rol: RolInterno | 'cliente'
 }
 
 export type UsuarioApi = UsuarioResumenApi & {
@@ -22,6 +22,9 @@ export type AccesoApi = {
 export type ReclamoApi = {
   id: number
   folio: string
+  asunto: string | null
+  origen: 'portal' | 'interno' | 'historico'
+  antecedentes_recibidos: boolean
   estado: Estado
   consumidor_nombre: string
   empresa_nombre: string
@@ -43,6 +46,7 @@ export type ReclamoApi = {
 }
 
 export type DetalleReclamoApi = ReclamoApi & {
+  comuna: string | null
   descripcion: string
   resultado: string | null
   fecha_cierre: string | null
@@ -64,6 +68,11 @@ export type EventoApi = {
     | 'reasignacion'
     | 'cambio_estado'
     | 'gestion'
+    | 'solicitud_empresa'
+    | 'respuesta_empresa'
+    | 'otra_gestion_empresa'
+    | 'antecedentes_recibidos'
+    | 'revision'
   fecha: string
   usuario: UsuarioResumenApi | null
   detalle: string | null

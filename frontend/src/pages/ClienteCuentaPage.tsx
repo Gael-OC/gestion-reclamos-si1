@@ -26,7 +26,11 @@ const AVISOS = [
   },
 ] as const
 
-export function ClienteCuentaPage() {
+export function ClienteCuentaPage({
+  conectado = false,
+}: {
+  conectado?: boolean
+}) {
   const { usuario, cerrarSesion } = useAuth()
   const [avisos, setAvisos] = useState<Record<string, boolean>>({
     estado: true,
@@ -40,7 +44,13 @@ export function ClienteCuentaPage() {
         title="Mi cuenta"
         subtitle="Información de tu acceso al portal"
       />
-      <div className="grid flex-1 gap-6 lg:grid-cols-[1.2fr_1fr] compact:gap-5">
+      <div
+        className={
+          conectado
+            ? 'max-w-3xl'
+            : 'grid flex-1 gap-6 lg:grid-cols-[1.2fr_1fr] compact:gap-5'
+        }
+      >
         <Glass className="flex flex-col justify-between gap-8 p-6 sm:p-8">
           <div className="flex items-center gap-5">
             <Avatar name={usuario.nombre} size={72} />
@@ -76,38 +86,43 @@ export function ClienteCuentaPage() {
             </Button>
           </div>
         </Glass>
-        <Glass
-          title="Preferencias de avisos"
-          className="flex flex-col p-6 sm:p-8"
-        >
-          <ul className="flex flex-1 flex-col gap-3">
-            {AVISOS.map((aviso) => (
-              <li
-                key={aviso.id}
-                className="glass-tile flex flex-1 items-center gap-4 p-4"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-mist text-brand">
-                  <BellRing size={18} strokeWidth={1.6} aria-hidden />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span id={`aviso-${aviso.id}`} className="block font-medium">
-                    {aviso.titulo}
+        {!conectado && (
+          <Glass
+            title="Preferencias de avisos"
+            className="flex flex-col p-6 sm:p-8"
+          >
+            <ul className="flex flex-1 flex-col gap-3">
+              {AVISOS.map((aviso) => (
+                <li
+                  key={aviso.id}
+                  className="glass-tile flex flex-1 items-center gap-4 p-4"
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-mist text-brand">
+                    <BellRing size={18} strokeWidth={1.6} aria-hidden />
                   </span>
-                  <span className="text-caption text-ink-muted">
-                    {aviso.texto}
+                  <span className="min-w-0 flex-1">
+                    <span
+                      id={`aviso-${aviso.id}`}
+                      className="block font-medium"
+                    >
+                      {aviso.titulo}
+                    </span>
+                    <span className="text-caption text-ink-muted">
+                      {aviso.texto}
+                    </span>
                   </span>
-                </span>
-                <Switch
-                  checked={avisos[aviso.id]}
-                  onChange={(valor) =>
-                    setAvisos((prev) => ({ ...prev, [aviso.id]: valor }))
-                  }
-                  labelledBy={`aviso-${aviso.id}`}
-                />
-              </li>
-            ))}
-          </ul>
-        </Glass>
+                  <Switch
+                    checked={avisos[aviso.id]}
+                    onChange={(valor) =>
+                      setAvisos((prev) => ({ ...prev, [aviso.id]: valor }))
+                    }
+                    labelledBy={`aviso-${aviso.id}`}
+                  />
+                </li>
+              ))}
+            </ul>
+          </Glass>
+        )}
       </div>
     </div>
   )

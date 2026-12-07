@@ -111,17 +111,15 @@ export function LoginPage() {
           {ingresando ? 'Ingresando…' : 'Ingresar'}
         </Button>
       </form>
-      {!apiConfigurada && (
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-glass-rim pt-4 text-label sm:mt-6 sm:pt-5">
-          <span className="text-ink-muted">¿No tienes cuenta?</span>
-          <Link
-            to="/registro"
-            className="rounded-sm font-medium text-brand underline-offset-4 hover:underline"
-          >
-            Crear cuenta
-          </Link>
-        </div>
-      )}
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-glass-rim pt-4 text-label sm:mt-6 sm:pt-5">
+        <span className="text-ink-muted">¿Quieres registrar un reclamo?</span>
+        <Link
+          to="/registro"
+          className="rounded-sm font-medium text-brand underline-offset-4 hover:underline"
+        >
+          Crear cuenta
+        </Link>
+      </div>
     </AuthLayout>
   )
 }

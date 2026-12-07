@@ -17,7 +17,13 @@ export async function solicitar<T>(
     token,
     cuerpo,
     signal,
-  }: { token?: string; cuerpo?: object; signal?: AbortSignal } = {},
+    metodo,
+  }: {
+    token?: string
+    cuerpo?: object
+    signal?: AbortSignal
+    metodo?: 'PATCH'
+  } = {},
 ): Promise<T> {
   const headers = new Headers({ Accept: 'application/json' })
   if (token) headers.set('Authorization', `Bearer ${token}`)
@@ -26,7 +32,7 @@ export async function solicitar<T>(
   let respuesta: Response
   try {
     respuesta = await fetch(`${base}${ruta}`, {
-      method: cuerpo ? 'POST' : 'GET',
+      method: metodo ?? (cuerpo ? 'POST' : 'GET'),
       headers,
       body: cuerpo ? JSON.stringify(cuerpo) : undefined,
       signal,

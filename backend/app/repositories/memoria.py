@@ -8,7 +8,8 @@ la base de datos.
 from dataclasses import replace
 from threading import RLock
 
-from app.domain.entidades import EventoSeguimiento, Reclamo, Usuario
+from app.core.errores import Conflicto
+from app.domain.entidades import AporteAntecedente, EventoSeguimiento, Reclamo, Usuario
 from app.domain.enums import ESTADOS_ACTIVOS, Rol
 from app.repositories.base import FiltroReclamos, Repositorios
 
@@ -19,6 +20,7 @@ class AlmacenMemoria:
         self.usuarios: dict[int, Usuario] = {}
         self.reclamos: dict[int, Reclamo] = {}
         self.eventos: dict[int, EventoSeguimiento] = {}
+        self.antecedentes: list[AporteAntecedente] = []
         self._secuencias = {"usuarios": 0, "reclamos": 0, "eventos": 0}
 
     def siguiente_id(self, tabla: str) -> int:
@@ -60,6 +62,8 @@ class UsuarioRepositoryMemoria:
 
     def crear(self, usuario: Usuario) -> Usuario:
         with self._a.bloqueo:
+            if self.obtener_por_correo(usuario.correo):
+                raise Conflicto("Ya existe un usuario con ese correo.")
             nuevo = replace(usuario, id=self._a.siguiente_id("usuarios"))
             self._a.usuarios[nuevo.id] = nuevo
             return replace(nuevo)
@@ -122,6 +126,15 @@ def _cumple(r: Reclamo, f: FiltroReclamos) -> bool:
         return False
     if f.sin_asignar and r.funcionario_id is not None:
         return False
+    if f.consumidor_id is not None and r.consumidor_id != f.consumidor_id:
+        return False
+    if (
+        f.antecedentes_recibidos is not None
+        and r.antecedentes_recibidos != f.antecedentes_recibidos
+    ):
+        return False
+    if f.operacion_portal is not None and r.operacion_portal != f.operacion_portal:
+        return False
     if f.visible_para_usuario_id is not None and f.visible_para_usuario_id not in (
         r.funcionario_id,
         r.registrado_por_id,
@@ -133,7 +146,7 @@ def _cumple(r: Reclamo, f: FiltroReclamos) -> bool:
         return False
     if f.texto:
         texto = f.texto.strip().lower()
-        campos = (r.folio, r.consumidor_nombre, r.empresa_nombre, r.categoria)
+        campos = (r.folio, r.consumidor_nombre, r.empresa_nombre, r.categoria, r.asunto or "")
         if not any(texto in campo.lower() for campo in campos):
             return False
     return True
@@ -153,3 +166,7 @@ class EventoRepositoryMemoria:
         with self._a.bloqueo:
             eventos = [replace(e) for e in self._a.eventos.values() if e.reclamo_id == reclamo_id]
         return sorted(eventos, key=lambda e: (e.fecha, e.id))
+
+    def guardar_antecedente(self, antecedente: AporteAntecedente) -> None:
+        with self._a.bloqueo:
+            self._a.antecedentes.append(replace(antecedente))

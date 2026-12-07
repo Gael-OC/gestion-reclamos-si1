@@ -4,16 +4,18 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import PresentadorDep, ReclamosDep, UsuarioActual
-from app.domain.enums import EstadoReclamo, SituacionPlazo
+from app.domain.enums import EstadoReclamo, Rol, SituacionPlazo
 from app.repositories.base import OrdenReclamos
 from app.schemas.comunes import ErrorRespuesta, Pagina
 from app.schemas.reclamos import (
+    AporteSolicitud,
     CambioEstadoSolicitud,
     EventoLeer,
     GestionSolicitud,
     ReclamoActualizar,
     ReclamoCrear,
     ReclamoDetalle,
+    ReclamoPortalCrear,
     ReclamoResumen,
 )
 from app.services.reclamos import CriteriosListado
@@ -35,6 +37,7 @@ def listar_reclamos(
     estado: Annotated[list[EstadoReclamo] | None, Query()] = None,
     funcionario_id: int | None = None,
     sin_asignar: bool = False,
+    antecedentes_recibidos: bool | None = None,
     situacion_plazo: Literal["en_plazo", "por_vencer", "vencido"] | None = None,
     q: Annotated[
         str | None, Query(description="Busca en folio, consumidor, empresa y categoría")
@@ -48,6 +51,7 @@ def listar_reclamos(
         estados=estado or (),
         funcionario_id=funcionario_id,
         sin_asignar=sin_asignar,
+        antecedentes_recibidos=antecedentes_recibidos,
         situacion_plazo=SituacionPlazo(situacion_plazo) if situacion_plazo else None,
         texto=q,
         orden=orden,
@@ -56,7 +60,7 @@ def listar_reclamos(
     )
     items, total = servicio.listar(criterios, usuario)
     return Pagina[ReclamoResumen](
-        items=[presentador.resumen(r) for r in items],
+        items=[presentador.resumen(r, publico=usuario.rol == Rol.CLIENTE) for r in items],
         total=total,
         pagina=pagina,
         por_pagina=por_pagina,
@@ -72,11 +76,24 @@ def crear_reclamo(
     return presentador.detalle(servicio.crear(datos, usuario))
 
 
+@router.post("/portal", response_model=ReclamoDetalle, status_code=status.HTTP_201_CREATED)
+def crear_reclamo_portal(
+    datos: ReclamoPortalCrear,
+    usuario: UsuarioActual,
+    servicio: ReclamosDep,
+    presentador: PresentadorDep,
+) -> ReclamoDetalle:
+    """El consumidor asociado al caso se toma de la sesión."""
+    return presentador.detalle(servicio.crear_portal(datos, usuario), publico=True)
+
+
 @router.get("/{reclamo_id}", response_model=ReclamoDetalle)
 def obtener_reclamo(
     reclamo_id: int, usuario: UsuarioActual, servicio: ReclamosDep, presentador: PresentadorDep
 ) -> ReclamoDetalle:
-    return presentador.detalle(servicio.obtener(reclamo_id, usuario))
+    return presentador.detalle(
+        servicio.obtener(reclamo_id, usuario), publico=usuario.rol == Rol.CLIENTE
+    )
 
 
 @router.patch("/{reclamo_id}", response_model=ReclamoDetalle, responses=_CONFLICTO)
@@ -109,7 +126,34 @@ def ver_seguimiento(
     reclamo_id: int, usuario: UsuarioActual, servicio: ReclamosDep, presentador: PresentadorDep
 ) -> list[EventoLeer]:
     """Historial del reclamo en orden cronológico: creación, asignaciones, estados y gestiones."""
-    return [presentador.evento(e) for e in servicio.seguimiento(reclamo_id, usuario)]
+    return [
+        presentador.evento(e, publico=usuario.rol == Rol.CLIENTE)
+        for e in servicio.seguimiento(reclamo_id, usuario)
+    ]
+
+
+@router.post(
+    "/{reclamo_id}/antecedentes",
+    response_model=ReclamoDetalle,
+    status_code=status.HTTP_201_CREATED,
+    responses=_CONFLICTO,
+)
+def aportar_antecedentes(
+    reclamo_id: int,
+    datos: AporteSolicitud,
+    usuario: UsuarioActual,
+    servicio: ReclamosDep,
+    presentador: PresentadorDep,
+) -> ReclamoDetalle:
+    reclamo = servicio.aportar_antecedente(reclamo_id, datos.contenido, usuario)
+    return presentador.detalle(reclamo, publico=True)
+
+
+@router.post("/{reclamo_id}/revision", response_model=ReclamoDetalle, responses=_CONFLICTO)
+def revisar_antecedentes(
+    reclamo_id: int, usuario: UsuarioActual, servicio: ReclamosDep, presentador: PresentadorDep
+) -> ReclamoDetalle:
+    return presentador.detalle(servicio.revisar_antecedentes(reclamo_id, usuario))
 
 
 @router.post(
@@ -125,5 +169,5 @@ def registrar_gestion(
     servicio: ReclamosDep,
     presentador: PresentadorDep,
 ) -> EventoLeer:
-    """Registra una gestión (llamada, correo, oficio, nota) sin cambiar el estado."""
-    return presentador.evento(servicio.registrar_gestion(reclamo_id, datos.descripcion, usuario))
+    """Registra una nota interna o una gestión que avanza el expediente."""
+    return presentador.evento(servicio.ejecutar_gestion(reclamo_id, datos, usuario))

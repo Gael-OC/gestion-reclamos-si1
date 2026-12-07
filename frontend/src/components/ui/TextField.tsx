@@ -10,6 +10,7 @@ type TextFieldProps = {
   error?: string
   hint?: string
   required?: boolean
+  disabled?: boolean
   multiline?: boolean
   maxLength?: number
   className?: string
@@ -28,6 +29,7 @@ export function TextField({
   error,
   hint,
   required,
+  disabled,
   multiline = false,
   maxLength,
   className,
@@ -45,6 +47,7 @@ export function TextField({
     value,
     placeholder,
     required,
+    disabled,
     maxLength,
     autoComplete,
     autoFocus,
@@ -53,7 +56,7 @@ export function TextField({
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
       onValueChange(event.target.value),
     className: cn(
-      'w-full border border-glass-rim bg-glass-strong px-4 text-body text-ink shadow-tile outline-none placeholder:text-ink-muted focus:shadow-focus-ring',
+      'w-full border border-glass-rim bg-glass-strong px-4 text-body text-ink shadow-tile outline-none placeholder:text-ink-muted focus:shadow-focus-ring disabled:opacity-60',
       multiline ? 'min-h-28 resize-y rounded-md py-3' : 'h-11 rounded-full',
       error && 'ring-1 ring-danger/50',
       inputClassName,

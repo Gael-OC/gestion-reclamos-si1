@@ -28,8 +28,10 @@ export function AppLayout() {
 export function AppLayoutApi() {
   const { usuario } = useAuth()
   const perfil = usuario?.rol === 'funcionario' ? 'funcionario' : 'supervisor'
-  const items = NAV[perfil].filter(({ to }) =>
-    ['/funcionario', '/supervisor/bandeja', '/reclamos'].includes(to),
+  const items = NAV[perfil].filter(
+    ({ to }) =>
+      ['/funcionario', '/supervisor/bandeja', '/reclamos'].includes(to) ||
+      (usuario?.rol === 'administrador' && to === '/supervisor/usuarios'),
   )
   return <MarcoInterno items={items} perfil={perfil} conectado />
 }

@@ -95,10 +95,19 @@ export function AuthApiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(expiracion)
   }, [sesion, cerrarSesion])
 
-  async function iniciarSesion(email: string, password: string) {
+  async function autenticar(
+    ruta: '/auth/login' | '/auth/registro',
+    email: string,
+    password: string,
+    nombre?: string,
+  ) {
     try {
-      const acceso = await solicitar<AccesoApi>('/auth/login', {
-        cuerpo: { correo: email.trim().toLowerCase(), contrasena: password },
+      const acceso = await solicitar<AccesoApi>(ruta, {
+        cuerpo: {
+          correo: email.trim().toLowerCase(),
+          contrasena: password,
+          nombre,
+        },
       })
       const nueva = {
         token: acceso.access_token,
@@ -120,7 +129,7 @@ export function AuthApiProvider({ children }: { children: ReactNode }) {
         error:
           error instanceof ErrorApi
             ? error.message
-            : 'No se pudo iniciar sesión. Inténtalo nuevamente.',
+            : 'No se pudo completar el acceso. Inténtalo nuevamente.',
       }
     }
   }
@@ -137,13 +146,11 @@ export function AuthApiProvider({ children }: { children: ReactNode }) {
       value={{
         usuario: sesion?.usuario ?? null,
         token: sesion?.token,
-        iniciarSesion,
+        iniciarSesion: (email, password) =>
+          autenticar('/auth/login', email, password),
         cerrarSesion,
-        registrarCliente: async () => ({
-          ok: false,
-          error:
-            'El registro de clientes no está disponible en el acceso interno.',
-        }),
+        registrarCliente: (nombre, email, password) =>
+          autenticar('/auth/registro', email, password, nombre),
       }}
     >
       {children}
