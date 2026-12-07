@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { ErrorApi, solicitar } from '@/services/api'
 import type { AccesoApi, UsuarioApi } from '@/services/contratos'
 import { AuthContext } from './context'
-import type { Usuario } from './model'
+import type { Rol, Usuario } from './model'
 
 const SESION_API = 'reclamos.sesion.api.v1'
 
@@ -47,6 +47,16 @@ function usuarioWeb(usuario: UsuarioApi): Usuario {
     responsableId:
       usuario.rol === 'funcionario' ? String(usuario.id) : undefined,
   }
+}
+
+async function solicitarAccesoDemo(rol: Rol): Promise<AccesoApi> {
+  const respuesta = await fetch(`/_demo/acceso/${rol}`, { method: 'POST' })
+  if (!respuesta.ok)
+    throw new ErrorApi(
+      'No se pudo abrir el perfil de demostración. Puedes ingresar con correo y contraseña.',
+      respuesta.status,
+    )
+  return respuesta.json()
 }
 
 export function AuthApiProvider({ children }: { children: ReactNode }) {
@@ -95,20 +105,9 @@ export function AuthApiProvider({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(expiracion)
   }, [sesion, cerrarSesion])
 
-  async function autenticar(
-    ruta: '/auth/login' | '/auth/registro',
-    email: string,
-    password: string,
-    nombre?: string,
-  ) {
+  async function autenticar(solicitud: () => Promise<AccesoApi>) {
     try {
-      const acceso = await solicitar<AccesoApi>(ruta, {
-        cuerpo: {
-          correo: email.trim().toLowerCase(),
-          contrasena: password,
-          nombre,
-        },
-      })
+      const acceso = await solicitud()
       const nueva = {
         token: acceso.access_token,
         expira: Date.parse(acceso.expira_en),
@@ -134,6 +133,14 @@ export function AuthApiProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  function iniciarSesion(email: string, password: string) {
+    return autenticar(() =>
+      solicitar('/auth/login', {
+        cuerpo: { correo: email.trim().toLowerCase(), contrasena: password },
+      }),
+    )
+  }
+
   if (restaurando)
     return (
       <div role="status" className="grid min-h-dvh place-items-center">
@@ -146,11 +153,22 @@ export function AuthApiProvider({ children }: { children: ReactNode }) {
       value={{
         usuario: sesion?.usuario ?? null,
         token: sesion?.token,
-        iniciarSesion: (email, password) =>
-          autenticar('/auth/login', email, password),
+        iniciarSesion,
+        iniciarSesionDemo:
+          import.meta.env.DEV && import.meta.env.VITE_PERFILES_DEMO === 'true'
+            ? (rol) => autenticar(() => solicitarAccesoDemo(rol))
+            : undefined,
         cerrarSesion,
         registrarCliente: (nombre, email, password) =>
-          autenticar('/auth/registro', email, password, nombre),
+          autenticar(() =>
+            solicitar('/auth/registro', {
+              cuerpo: {
+                correo: email.trim().toLowerCase(),
+                contrasena: password,
+                nombre,
+              },
+            }),
+          ),
       }}
     >
       {children}

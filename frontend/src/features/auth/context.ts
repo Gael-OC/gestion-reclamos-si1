@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Usuario } from './model'
+import type { Rol, Usuario } from './model'
 
 type ResultadoAcceso =
   { ok: true; usuario: Usuario } | { ok: false; error: string }
@@ -8,6 +8,7 @@ type Auth = {
   usuario: Usuario | null
   token?: string
   iniciarSesion: (email: string, password: string) => Promise<ResultadoAcceso>
+  iniciarSesionDemo?: (rol: Rol) => Promise<ResultadoAcceso>
   registrarCliente: (
     nombre: string,
     email: string,

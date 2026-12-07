@@ -11,7 +11,11 @@ import {
   SolicitudDialog,
 } from '@/features/funcionario/dialogos'
 import { RESULTADOS } from '@/features/funcionario/escenario'
-import { proximoPaso, type Accion } from '@/features/funcionario/pasos'
+import {
+  proximoPaso,
+  type Accion,
+  type ResultadoEmpresa,
+} from '@/features/funcionario/pasos'
 import type { DetalleReclamoApi, EventoApi } from '@/services/contratos'
 import { mensajeApi, useApiInterna } from './useApiInterna'
 
@@ -42,15 +46,19 @@ export function AccionesExpediente({
     .find((evento) =>
       [
         'respuesta_empresa',
+        'sin_respuesta_empresa',
         'otra_gestion_empresa',
+        'otra_gestion_sin_respuesta_empresa',
         'solicitud_empresa',
       ].includes(evento.tipo),
     )
-  const paso = proximoPaso(
-    caso.estado,
-    decisionEmpresa?.tipo === 'respuesta_empresa',
-    caso.empresa_nombre,
-  )
+  const resultadoEmpresa: ResultadoEmpresa =
+    decisionEmpresa?.tipo === 'respuesta_empresa'
+      ? 'respuesta'
+      : decisionEmpresa?.tipo === 'sin_respuesta_empresa'
+        ? 'sin_respuesta'
+        : null
+  const paso = proximoPaso(caso.estado, resultadoEmpresa, caso.empresa_nombre)
   const pendiente = caso.estado === 'pendiente_antecedentes'
   const puedePedir =
     !pendiente &&
@@ -190,6 +198,7 @@ export function AccionesExpediente({
               '/gestiones',
               {
                 accion: 'registrar_respuesta',
+                respondio,
                 descripcion: respondio
                   ? texto
                   : 'La empresa no respondió a tiempo.',
@@ -204,7 +213,7 @@ export function AccionesExpediente({
         <ResultadoDialog
           {...dialogo}
           dias={caso.plazo.dias_restantes ?? 0}
-          sugerirSinRespuesta={false}
+          sugerirSinRespuesta={resultadoEmpresa === 'sin_respuesta'}
           onSave={({ resultado, mensaje: publicado }) =>
             void guardar(
               '/estado',

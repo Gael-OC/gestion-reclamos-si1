@@ -62,10 +62,17 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
   desactive. El SQL de la defensa y la carga breve de prueba sirven a
   propósitos distintos. La carga de defensa es repetible y agrega 120 casos
   sintéticos del portal.
+- App y Power BI muestran el mismo folio `R-AAAA-NNNNNN`. La migración conserva
+  la referencia anterior de la muestra para búsquedas y recargas. El detalle y
+  las relaciones del reclamo siguen usando su identificador numérico.
 - La vista `analitica.reclamos_operacionales` restringe la población del informe a
   casos del portal y excluye anulados. `analitica.periodos` proporciona meses
   incluso cuando no hay cierres. El panel interno usa el estado actual para
   priorizar y el informe conserva el corte de su última importación.
+- Para la defensa, FastAPI y Power BI usan una base temporal de PostgreSQL en
+  Argos. FastAPI opera con `si1_app` y las cuentas de Power BI reciben únicamente
+  lectura de las vistas analíticas. Las conexiones a RDS exigen TLS. El respaldo
+  portátil combina el esquema versionado en Alembic con un volcado de datos.
 
 Las secciones de propuestas y mockups que siguen describen etapas anteriores.
 El contrato de esta integración está en [API](api/README.md) y el orden de

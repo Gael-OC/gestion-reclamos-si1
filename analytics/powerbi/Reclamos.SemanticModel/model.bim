@@ -34,6 +34,13 @@
             "summarizeBy": "none"
           },
           {
+            "type": "calculated",
+            "name": "Etapa",
+            "dataType": "string",
+            "expression": "SWITCH('Reclamos'[Estado], \"ingresado\", \"Ingresado\", \"pendiente_antecedentes\", \"Pendiente de antecedentes\", \"asignado\", \"Asignado\", \"en_gestion\", \"En gestión\", \"esperando_empresa\", \"Esperando a la empresa\", \"cerrado\", \"Cerrado\", 'Reclamos'[Estado])",
+            "summarizeBy": "none"
+          },
+          {
             "name": "Id responsable",
             "dataType": "int64",
             "sourceColumn": "id_responsable",
@@ -110,6 +117,13 @@
             "sourceColumn": "cerro_en_plazo",
             "summarizeBy": "none",
             "isHidden": true
+          },
+          {
+            "type": "calculated",
+            "name": "Resultado del plazo",
+            "dataType": "string",
+            "expression": "IF('Reclamos'[Estado] = \"cerrado\", IF('Reclamos'[Cerró en plazo], \"En plazo\", \"Fuera de plazo\"))",
+            "summarizeBy": "none"
           }
         ],
         "measures": [
@@ -151,6 +165,12 @@
             "name": "Cierres",
             "expression": "VAR MesActual = MAXX(ALL('Periodos'), 'Periodos'[Mes de cierre])\nVAR Meses = FILTER(VALUES('Periodos'[Mes de cierre]),\n    ISFILTERED('Periodos'[Mes de cierre]) || 'Periodos'[Mes de cierre] = MesActual)\nRETURN COALESCE(CALCULATE(COUNTROWS('Reclamos'), 'Reclamos'[Estado] = \"cerrado\", TREATAS(Meses, 'Reclamos'[Mes de cierre])), 0)",
             "formatString": "0"
+          },
+          {
+            "name": "Folio cerrado en el período",
+            "expression": "IF([Cierres] > 0, 1, 0)",
+            "formatString": "0",
+            "isHidden": true
           },
           {
             "name": "Días de resolución",

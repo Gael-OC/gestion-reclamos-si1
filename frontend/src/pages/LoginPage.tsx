@@ -1,17 +1,24 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { AuthLayout } from '@/features/auth/AuthLayout'
 import { PasswordField } from '@/features/auth/PasswordField'
 import { useAuth } from '@/features/auth/context'
-import { emailValido, inicioPorRol } from '@/features/auth/model'
+import { emailValido, inicioPorRol, type Rol } from '@/features/auth/model'
 import { InformacionSernac } from '@/features/auth/InformacionSernac'
 import { apiConfigurada } from '@/services/api'
 
+const cuentasDemo = [
+  { perfil: 'Consumidor', rol: 'cliente' },
+  { perfil: 'Supervisor', rol: 'supervisor' },
+  { perfil: 'Funcionario', rol: 'funcionario' },
+  { perfil: 'Administrador', rol: 'administrador' },
+] satisfies { perfil: string; rol: Rol }[]
+
 export function LoginPage() {
-  const { usuario, iniciarSesion } = useAuth()
+  const { usuario, iniciarSesion, iniciarSesionDemo } = useAuth()
   const [ingresando, setIngresando] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -21,6 +28,15 @@ export function LoginPage() {
     acceso?: string
   }>({})
   if (usuario) return <Navigate to={inicioPorRol(usuario.rol)} replace />
+
+  async function entrarDemo(rol: Rol) {
+    if (!iniciarSesionDemo || ingresando) return
+    setErrores({})
+    setIngresando(true)
+    const resultado = await iniciarSesionDemo(rol)
+    setIngresando(false)
+    if (!resultado.ok) setErrores({ acceso: resultado.error })
+  }
 
   async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -111,6 +127,34 @@ export function LoginPage() {
           {ingresando ? 'Ingresando…' : 'Ingresar'}
         </Button>
       </form>
+      {iniciarSesionDemo && (
+        <details className="group mt-2">
+          <summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm px-2 py-2 text-caption text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
+            Acceso de demostración
+            <ChevronDown
+              size={14}
+              aria-hidden
+              className="group-open:rotate-180"
+            />
+          </summary>
+          <fieldset
+            aria-label="Perfiles de demostración"
+            className="mt-2 flex flex-wrap justify-center gap-2"
+            disabled={ingresando}
+          >
+            {cuentasDemo.map(({ perfil, rol }) => (
+              <Button
+                key={rol}
+                type="button"
+                variant="glass"
+                onClick={() => void entrarDemo(rol)}
+              >
+                {perfil}
+              </Button>
+            ))}
+          </fieldset>
+        </details>
+      )}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-glass-rim pt-4 text-label sm:mt-6 sm:pt-5">
         <span className="text-ink-muted">¿Quieres registrar un reclamo?</span>
         <Link

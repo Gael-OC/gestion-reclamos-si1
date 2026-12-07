@@ -2,10 +2,10 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
   "name": "6406bd933b1b65fdbba9",
   "position": {
-    "x": 28,
-    "y": 488,
-    "width": 1224,
-    "height": 200,
+    "x": 36,
+    "y": 510,
+    "width": 1208,
+    "height": 163,
     "z": 6000,
     "tabOrder": 6000
   },
@@ -37,11 +37,11 @@
                       "Entity": "Reclamos"
                     }
                   },
-                  "Property": "Estado"
+                  "Property": "Responsable"
                 }
               },
-              "queryRef": "Reclamos.Estado",
-              "nativeQueryRef": "Estado"
+              "queryRef": "Reclamos.Responsable",
+              "nativeQueryRef": "Responsable"
             },
             {
               "field": {
@@ -65,11 +65,11 @@
                       "Entity": "Reclamos"
                     }
                   },
-                  "Property": "Fecha límite"
+                  "Property": "Fecha de cierre"
                 }
               },
-              "queryRef": "Reclamos.Fecha límite",
-              "nativeQueryRef": "Fecha límite"
+              "queryRef": "Reclamos.Fecha de cierre",
+              "nativeQueryRef": "Fecha de cierre"
             },
             {
               "field": {
@@ -79,17 +79,153 @@
                       "Entity": "Reclamos"
                     }
                   },
-                  "Property": "Fecha de cierre"
+                  "Property": "Duración en días"
                 }
               },
-              "queryRef": "Reclamos.Fecha de cierre",
-              "nativeQueryRef": "Fecha de cierre"
+              "queryRef": "Reclamos.Duración en días",
+              "nativeQueryRef": "Duración en días"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Reclamos"
+                    }
+                  },
+                  "Property": "Resultado del plazo"
+                }
+              },
+              "queryRef": "Reclamos.Resultado del plazo",
+              "nativeQueryRef": "Resultado del plazo"
             }
           ]
         }
       }
     },
     "visualContainerObjects": {
+      "background": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#FFFFFF'"
+                    }
+                  }
+                }
+              }
+            },
+            "transparency": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "border": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D9E3ED'"
+                    }
+                  }
+                }
+              }
+            },
+            "radius": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "padding": [
+        {
+          "properties": {
+            "left": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "right": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "top": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            },
+            "bottom": {
+              "expr": {
+                "Literal": {
+                  "Value": "8D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "visualHeader": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
       "title": [
         {
           "properties": {
@@ -103,7 +239,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Expedientes del origen académico'"
+                  "Value": "'Folios cerrados en el período'"
                 }
               }
             },
@@ -113,10 +249,75 @@
                   "Value": "15D"
                 }
               }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#14283C'"
+                    }
+                  }
+                }
+              }
             }
           }
         }
       ]
     }
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "28e778c45de949ab99b0",
+        "type": "Advanced",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "Reclamos"
+              }
+            },
+            "Property": "Folio cerrado en el período"
+          }
+        },
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "r",
+              "Entity": "Reclamos",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "Comparison": {
+                  "ComparisonKind": 0,
+                  "Left": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Source": "r"
+                        }
+                      },
+                      "Property": "Folio cerrado en el período"
+                    }
+                  },
+                  "Right": {
+                    "Literal": {
+                      "Value": "1L"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "isHiddenInViewMode": true,
+        "isLockedInViewMode": true
+      }
+    ]
   }
 }

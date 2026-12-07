@@ -5,6 +5,11 @@ un modelo en modo Importar y dos páginas, **Situación operativa** y **Desempe�
 mensual**. La consulta obtiene datos de PostgreSQL mediante el conector nativo.
 Los valores que se muestran corresponden al escenario académico ficticio UCN.
 
+Para trabajar en Windows desde GitHub, clona o descarga el repositorio y abre
+`analytics/powerbi/Reclamos.pbip`. Mantén juntas las carpetas `Reclamos.Report`
+y `Reclamos.SemanticModel`, que el proyecto necesita para abrir. Pide al
+encargado la ficha de conexión de Argos con tu cuenta de lectura.
+
 ## Conexión local
 
 1. Prepara una base PostgreSQL de demostración siguiendo el [guion de defensa](../docs/defensa.md).
@@ -25,17 +30,39 @@ Los valores que se muestran corresponden al escenario académico ficticio UCN.
    [02_verificar_kpi.sql](sql/02_verificar_kpi.sql). Las credenciales y cachés
    de Power BI quedan en el equipo que ejecuta Desktop.
 
+Para la defensa en Argos, usa el mismo conector, modo **Importar**, con
+`Servidor` igual al endpoint de RDS seguido de `:5432` y `BaseDatos` igual a
+`reclamos_si1_demo`. Usa tu cuenta `si1_lector_<nombre>` con autenticación de
+base de datos. El endpoint temporal admite conexiones IPv4 por el puerto `5432`.
+Si Windows
+informa un problema de confianza TLS, instala la CA de RDS que corresponda
+al certificado del servidor y reintenta la conexión cifrada.
+[Preparación en Argos](../docs/defensa.md#usar-la-base-compartida-en-argos)
+
 La página operativa muestra el corte de la última actualización. La página
 mensual toma el mes actual al corte cuando el selector está vacío. Al escoger
 varios meses, calcula los cocientes sobre todos los cierres seleccionados. La
-tabla de expedientes permite buscar un folio con el panel de filtros.
+tabla muestra los folios cerrados del mismo período que las tarjetas. Para
+buscar un folio, selecciona su mes y usa el panel de filtros.
+El informe muestra los folios actuales en formato `R-AAAA-NNNNNN` después de
+actualizar la importación de PostgreSQL.
+
+- **Situación operativa.** Las tarjetas distinguen el total pendiente, los
+  próximos a vencer y los vencidos. Los gráficos muestran las etapas con sus
+  nombres visibles y la carga por funcionario. Los pendientes sin asignar se
+  muestran aparte para reconciliar el total.
+- **Desempeño mensual.** Las tarjetas incluyen el total de cierres que sustenta
+  el promedio de días y el porcentaje en plazo. Las tendencias permiten comparar
+  meses y la tabla muestra los días corridos y el resultado del plazo por folio.
 
 ## Reglas y comprobaciones
 
 El informe incluye exclusivamente reclamos académicos ingresados por el portal
-y excluye los anulados. La vista de lectura expone folio, estado, un identificador
-de responsable y fechas, suficientes para los indicadores. Mantiene los datos de
-cuentas y el contenido del expediente fuera de la vista analítica.
+y excluye los anulados. La vista de lectura expone folio, estado, el nombre
+visible del responsable y fechas, suficientes para los indicadores. Las cuentas
+de la muestra usan nombres ficticios. La cuenta lectora accede a las vistas y
+los datos de autenticación y el contenido del expediente quedan en las tablas
+operacionales.
 
 | KPI | Población y fórmula |
 |---|---|

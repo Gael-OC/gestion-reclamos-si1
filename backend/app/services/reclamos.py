@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from app.core.errores import Conflicto, ReglaNegocio
 from app.domain.entidades import AporteAntecedente, EventoSeguimiento, Reclamo, Usuario
 from app.domain.enums import (
+    DETALLE_SIN_RESPUESTA,
     ESTADOS_ACTIVOS,
     CanalIngreso,
     EstadoReclamo,
@@ -273,14 +274,25 @@ class ServicioReclamos(Servicio):
         if datos.accion == "registrar_respuesta":
             if reclamo.estado != EstadoReclamo.ESPERANDO_EMPRESA:
                 raise Conflicto("El caso no está esperando una respuesta de la empresa.")
+            respondio = datos.respondio
+            if respondio is None:
+                respondio = datos.descripcion != DETALLE_SIN_RESPUESTA
+            if datos.otra_gestion:
+                tipo = (
+                    TipoEvento.OTRA_GESTION_EMPRESA
+                    if respondio
+                    else TipoEvento.OTRA_GESTION_SIN_RESPUESTA
+                )
+            else:
+                tipo = (
+                    TipoEvento.RESPUESTA_EMPRESA if respondio else TipoEvento.SIN_RESPUESTA_EMPRESA
+                )
             return self._transicion(
                 reclamo,
                 EstadoReclamo.EN_GESTION,
                 datos.descripcion,
                 usuario,
-                tipo=TipoEvento.OTRA_GESTION_EMPRESA
-                if datos.otra_gestion
-                else TipoEvento.RESPUESTA_EMPRESA,
+                tipo=tipo,
             )[1]
         if reclamo.estado != EstadoReclamo.ASIGNADO:
             raise Conflicto("El caso debe estar asignado para registrar el análisis inicial.")

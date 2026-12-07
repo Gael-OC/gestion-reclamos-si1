@@ -7,18 +7,20 @@ CREATE OR REPLACE VIEW analitica.reclamos_operacionales AS
 WITH fecha_actual AS (
     SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date AS corte
 ), fuente AS (
-    SELECT r.folio, e.nombre AS estado, r.id_responsable,
+    SELECT r.folio, e.nombre AS estado, r.id_responsable, u.nombre AS nombre_responsable,
            (r.fecha_ingreso AT TIME ZONE 'America/Santiago')::date AS fecha_ingreso,
            r.fecha_limite,
            (r.fecha_cierre AT TIME ZONE 'America/Santiago')::date AS fecha_cierre,
            a.corte AS fecha_corte
     FROM public.reclamo r
     JOIN public.estado e ON e.id_estado = r.id_estado
+    LEFT JOIN public.usuario u ON u.id_usuario = r.id_responsable
     CROSS JOIN fecha_actual a
     WHERE r.origen = 'portal' AND e.nombre <> 'anulado' AND r.folio IS NOT NULL
 )
 SELECT folio, estado, id_responsable,
-       COALESCE('Funcionario ' || id_responsable, 'Sin asignar') AS responsable,
+       COALESCE(NULLIF(nombre_responsable, ''), 'Funcionario ' || id_responsable, 'Sin asignar')
+           AS responsable,
        fecha_ingreso, fecha_limite, fecha_cierre, fecha_corte,
        DATE_TRUNC('month', fecha_cierre::timestamp)::date AS mes_cierre,
        estado IN ('ingresado', 'pendiente_antecedentes', 'asignado', 'en_gestion', 'esperando_empresa')

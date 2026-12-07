@@ -127,6 +127,9 @@ class GestionSolicitud(BaseModel):
     descripcion: Comentario = Field(examples=["Se envió oficio a la empresa por correo."])
     accion: Literal["nota", "analizar", "solicitar_empresa", "registrar_respuesta"] = "nota"
     responder_antes_de: date | None = None
+    respondio: bool | None = Field(
+        default=None, description="Resultado del contacto al registrar la respuesta de la empresa."
+    )
     otra_gestion: bool = False
 
 

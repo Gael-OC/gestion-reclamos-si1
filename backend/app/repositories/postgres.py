@@ -216,6 +216,7 @@ class ReclamoRepositorySQL:
         if texto := (filtro.texto or "").strip().lower():
             campos = (
                 FilaReclamo.folio,
+                FilaReclamo.folio_anterior,
                 FilaReclamo.consumidor_nombre,
                 FilaReclamo.empresa_nombre,
                 FilaReclamo.categoria,
