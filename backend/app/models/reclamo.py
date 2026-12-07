@@ -37,6 +37,7 @@ class Reclamo(Base):
 
     id_reclamo: Mapped[int] = mapped_column(Integer, primary_key=True)
     folio: Mapped[str | None] = mapped_column(String(40), unique=True)
+    folio_anterior: Mapped[str | None] = mapped_column(String(40), unique=True)
     id_consumidor: Mapped[int | None] = mapped_column(ForeignKey("usuario.id_usuario"), index=True)
     registrado_por_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuario.id_usuario"), index=True

@@ -43,6 +43,9 @@ class CanalIngreso(StrEnum):
     CORREO = "correo"
 
 
+DETALLE_SIN_RESPUESTA = "La empresa no respondió a tiempo."
+
+
 class TipoEvento(StrEnum):
     """Tipos de evento del historial de seguimiento de un reclamo."""
 
@@ -54,7 +57,9 @@ class TipoEvento(StrEnum):
     GESTION = "gestion"
     SOLICITUD_EMPRESA = "solicitud_empresa"
     RESPUESTA_EMPRESA = "respuesta_empresa"
+    SIN_RESPUESTA_EMPRESA = "sin_respuesta_empresa"
     OTRA_GESTION_EMPRESA = "otra_gestion_empresa"
+    OTRA_GESTION_SIN_RESPUESTA = "otra_gestion_sin_respuesta_empresa"
     ANTECEDENTES_RECIBIDOS = "antecedentes_recibidos"
     REVISION = "revision"
 

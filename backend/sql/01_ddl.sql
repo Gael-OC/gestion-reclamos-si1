@@ -244,5 +244,25 @@ INSERT INTO perfil (nombre) SELECT 'cliente' WHERE NOT EXISTS (SELECT 1 FROM per
 
 UPDATE alembic_version SET version_num='3bfc8fd12a01' WHERE alembic_version.version_num = '21f41b2bb6ef';
 
+-- Running upgrade 3bfc8fd12a01 -> 90ad21b48a2e
+
+UPDATE gestion SET accion = CASE accion WHEN 'respuesta_empresa' THEN 'sin_respuesta_empresa' WHEN 'otra_gestion_empresa' THEN 'otra_gestion_sin_respuesta_empresa' END WHERE accion IN ('respuesta_empresa', 'otra_gestion_empresa') AND detalle = 'La empresa no respondió a tiempo.';
+
+UPDATE alembic_version SET version_num='90ad21b48a2e' WHERE alembic_version.version_num = '3bfc8fd12a01';
+
+-- Running upgrade 90ad21b48a2e -> a83d41c7e692
+
+ALTER TABLE reclamo ADD COLUMN folio_anterior VARCHAR(40);
+
+ALTER TABLE reclamo ADD CONSTRAINT uq_reclamo_folio_anterior UNIQUE (folio_anterior);
+
+UPDATE reclamo
+        SET folio_anterior = folio,
+            folio = 'R-' || TO_CHAR(fecha_ingreso AT TIME ZONE 'America/Santiago', 'YYYY')
+                || '-' || LPAD(id_reclamo::text, GREATEST(6, LENGTH(id_reclamo::text)), '0')
+        WHERE origen <> 'historico' AND fecha_ingreso IS NOT NULL AND folio ~ '^SI1-[0-9]{4}$';
+
+UPDATE alembic_version SET version_num='a83d41c7e692' WHERE alembic_version.version_num = '90ad21b48a2e';
+
 COMMIT;
 

@@ -10,6 +10,7 @@ export const PASOS = [
 ] as const
 
 export type Accion = 'analizar' | 'solicitar' | 'respuesta' | 'resultado'
+export type ResultadoEmpresa = 'respuesta' | 'sin_respuesta' | null
 
 export type ProximoPaso = {
   /** Índice en PASOS del paso actual (5 si terminó). */
@@ -26,7 +27,7 @@ export type ProximoPaso = {
  */
 export function proximoPaso(
   estado: Estado,
-  respuestaEmpresa: boolean,
+  resultadoEmpresa: ResultadoEmpresa,
   empresa: string,
 ): ProximoPaso {
   if (estado === 'cerrado' || estado === 'anulado')
@@ -55,12 +56,14 @@ export function proximoPaso(
       accion: 'respuesta',
       boton: 'Registrar respuesta',
     }
-  if (respuestaEmpresa)
+  if (resultadoEmpresa)
     return {
       indice: 3,
       titulo: 'Informe el resultado al consumidor',
       texto:
-        'La empresa ya respondió. Registre el resultado y cierre el caso para cumplir el plazo.',
+        resultadoEmpresa === 'sin_respuesta'
+          ? 'La empresa no respondió a tiempo. Informe el resultado y las alternativas al consumidor.'
+          : 'La empresa ya respondió. Registre el resultado y cierre el caso para cumplir el plazo.',
       accion: 'resultado',
       boton: 'Informar resultado',
     }

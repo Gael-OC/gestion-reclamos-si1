@@ -69,7 +69,11 @@ export function useMisCasos() {
     const ficha = detalle(caso.id)
     const estado = ficha?.estado ?? caso.estado
     const respuesta = ficha?.respuestaEmpresa ?? caso.respuestaEmpresa
-    const accion = proximoPaso(estado, respuesta, caso.empresa).accion
+    const accion = proximoPaso(
+      estado,
+      respuesta ? 'respuesta' : null,
+      caso.empresa,
+    ).accion
     const cierre = ficha?.historial
       .filter((evento) => evento.titulo.startsWith('Caso cerrado'))
       .at(-1)

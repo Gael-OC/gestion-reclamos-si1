@@ -96,12 +96,25 @@ class PortalTest(PruebaAPI):
         solicitud = {"accion": "solicitar_empresa", "descripcion": "Confirme la devolución."}
         post("/gestiones", {**solicitud, "responder_antes_de": "2026-10-25"}, funcionario, 422)
         post("/gestiones", {**solicitud, "responder_antes_de": "2026-10-27"}, funcionario, 201)
-        post(
-            "/gestiones",
-            {"accion": "registrar_respuesta", "descripcion": "Devuelve el importe."},
-            funcionario,
-            201,
+        respuesta = {"accion": "registrar_respuesta", "descripcion": "Devuelve el importe."}
+        casos = (
+            ({"respondio": False, "otra_gestion": True}, "otra_gestion_sin_respuesta_empresa"),
+            ({"respondio": True, "otra_gestion": True}, "otra_gestion_empresa"),
+            ({"descripcion": "La empresa no respondió a tiempo."}, "sin_respuesta_empresa"),
+            ({"respondio": False}, "sin_respuesta_empresa"),
+            ({}, "respuesta_empresa"),
         )
+        for indice, (campos, tipo) in enumerate(casos):
+            if indice:
+                post(
+                    "/gestiones",
+                    {**solicitud, "responder_antes_de": "2026-10-27"},
+                    funcionario,
+                    201,
+                )
+            evento = post("/gestiones", {**respuesta, **campos}, funcionario, 201)
+            self.assertEqual(evento["tipo"], tipo)
+            self.assertEqual(evento["estado_nuevo"], "en_gestion")
         cerrado = post(
             "/estado",
             {"estado": "cerrado", "comentario": "La empresa devolverá el importe."},

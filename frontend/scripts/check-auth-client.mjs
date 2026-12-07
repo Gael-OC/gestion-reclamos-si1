@@ -245,7 +245,7 @@ try {
     }),
   )
   assert.equal(
-    pasos.proximoPaso('en_gestion', false, nuevo.empresa).accion,
+    pasos.proximoPaso('en_gestion', null, nuevo.empresa).accion,
     'solicitar',
   )
   estado = demo.reducirDemo(
@@ -267,9 +267,16 @@ try {
     }),
   )
   assert.equal(
-    pasos.proximoPaso('en_gestion', true, nuevo.empresa).accion,
+    pasos.proximoPaso('en_gestion', 'respuesta', nuevo.empresa).accion,
     'resultado',
   )
+  const sinRespuesta = pasos.proximoPaso(
+    'en_gestion',
+    'sin_respuesta',
+    nuevo.empresa,
+  )
+  assert.equal(sinRespuesta.accion, 'resultado')
+  assert.match(sinRespuesta.texto, /no respondió/)
   const resultado = 'La empresa confirmó la devolución del cargo duplicado.'
   estado = demo.reducirDemo(
     estado,

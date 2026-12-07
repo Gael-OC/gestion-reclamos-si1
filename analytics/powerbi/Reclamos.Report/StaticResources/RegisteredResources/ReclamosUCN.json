@@ -1,31 +1,31 @@
 {
   "name": "Reclamos UCN",
   "dataColors": [
-    "#24489a",
-    "#437d82",
-    "#8f4307",
-    "#b42318",
-    "#637697",
-    "#2e3a57"
+    "#2355A3",
+    "#067A78",
+    "#835019",
+    "#A22736",
+    "#597799",
+    "#425C70"
   ],
-  "background": "#f2f5fa",
-  "foreground": "#12172a",
-  "tableAccent": "#24489a",
+  "background": "#F2F6FA",
+  "foreground": "#14283C",
+  "tableAccent": "#2355A3",
   "textClasses": {
     "callout": {
       "fontFace": "Segoe UI",
       "fontSize": 31,
-      "color": "#12172a"
+      "color": "#14283C"
     },
     "title": {
       "fontFace": "Segoe UI Semibold",
       "fontSize": 16,
-      "color": "#12172a"
+      "color": "#14283C"
     },
     "label": {
       "fontFace": "Segoe UI",
       "fontSize": 12,
-      "color": "#3c4556"
+      "color": "#465F73"
     }
   }
 }

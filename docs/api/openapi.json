@@ -1889,6 +1889,18 @@
             ],
             "title": "Responder Antes De"
           },
+          "respondio": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respondio",
+            "description": "Resultado del contacto al registrar la respuesta de la empresa."
+          },
           "otra_gestion": {
             "type": "boolean",
             "title": "Otra Gestion",
@@ -2653,7 +2665,9 @@
           "gestion",
           "solicitud_empresa",
           "respuesta_empresa",
+          "sin_respuesta_empresa",
           "otra_gestion_empresa",
+          "otra_gestion_sin_respuesta_empresa",
           "antecedentes_recibidos",
           "revision"
         ],

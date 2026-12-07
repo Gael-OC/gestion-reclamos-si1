@@ -55,8 +55,6 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
   }
 
   const estadoActual = base.estado
-  const conRespuesta = base.respuestaEmpresa
-  const paso = proximoPaso(estadoActual, conRespuesta, base.empresa)
   const dias = base.dias ?? 0
   const activo = base.dias !== null && estadoActual !== 'cerrado'
   const historial = [
@@ -66,6 +64,15 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
   const ultimoEmpresa = [...historial]
     .reverse()
     .find((evento) => evento.tipo === 'empresa')
+  const paso = proximoPaso(
+    estadoActual,
+    base.respuestaEmpresa
+      ? ultimoEmpresa?.sinRespuestaEmpresa
+        ? 'sin_respuesta'
+        : 'respuesta'
+      : null,
+    base.empresa,
+  )
   const segundo =
     estadoActual === 'cerrado'
       ? {
@@ -76,7 +83,7 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
         ? {
             titulo:
               paso.accion === 'resultado'
-                ? 'Qué respondió la empresa'
+                ? 'Resultado del contacto'
                 : 'Qué se le pidió a la empresa',
             texto: ultimoEmpresa
               ? `${ultimoEmpresa.detalle} · ${ultimoEmpresa.fecha}`

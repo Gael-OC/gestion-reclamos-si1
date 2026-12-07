@@ -3,7 +3,61 @@
 **Sistema de Gestión y Seguimiento de Reclamos**  
 Proyecto académico ficticio de Sistemas de Información, Grupo 03, Universidad Católica del Norte.
 
-## Preparar datos replicables
+## Usar la base compartida en Argos
+
+La defensa usa la instancia `si1-reclamos-demo` en `us-east-1`, base
+`reclamos_si1_demo`. React y FastAPI se ejecutan localmente. FastAPI escribe en
+RDS y Power BI importa las vistas del mismo servidor. La cuenta que administra
+AWS puede consultar el endpoint con:
+
+```sh
+aws rds describe-db-instances --profile argos --region us-east-1 --db-instance-identifier si1-reclamos-demo --query 'DBInstances[0].Endpoint.Address' --output text
+```
+
+- El endpoint temporal acepta conexiones IPv4 en el puerto `5432`. Prueba ese
+  puerto desde el equipo y la red de la sala. Ten preparada una red alternativa
+  con salida a `5432` y una copia restaurable en PostgreSQL local.
+- La base exige TLS. Para FastAPI y `psql`, usa el endpoint de RDS con
+  `sslmode=verify-full` y el [certificado de la región](https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem).
+  El migrador es dueño de los objetos del proyecto. `si1_app` obtiene los
+  permisos de operación mediante [04_permisos_argos.sql](../backend/sql/04_permisos_argos.sql).
+  Cada integrante usa su propia cuenta lectora `si1_lector_<nombre>` en Power BI.
+  Distribuye esas contraseñas por separado del servidor y del nombre de la base.
+- En `backend/.env.argos`, configura `ALMACENAMIENTO=sql`,
+  `CARGAR_DATOS_DEMO=false`, `JWT_SECRET` y `DATABASE_URL` con `si1_app`.
+  Aplica `python -m alembic upgrade head` con la conexión del migrador al
+  actualizar el esquema.
+  Desde `backend/`, arranca `python -m uvicorn app.main:app --env-file .env.argos`.
+  Desde `frontend/`, usa `VITE_API_URL=/api/v1` y `VITE_PERFILES_DEMO=true` al
+  ejecutar `npm run dev` para entrar con un clic por perfil. Vite lee
+  `SI1_CLAVE_DEMO` desde `backend/.env.argos-acceso-demo` en el servidor local.
+- Abre el PBIP en Windows con la [conexión de analítica](../analytics/README.md).
+  En **Desempeño mensual**, compara el número de folios de la tabla con **Cierres**
+  con el selector vacío, con un mes y con dos meses. Incluye un mes sin datos.
+  Comprueba que el folio tenga el formato `R-AAAA-NNNNNN` también en Power BI.
+- Al acabar la semana, el encargado repite la [copia portátil](#respaldo-portátil)
+  y retira el acceso. Después de validar la copia y confirmar el cierre, elimina
+  la instancia y revisa los respaldos conservados y los cargos de la semana.
+
+## Respaldo portátil
+
+Exporta como migrador con `pg_dump -Fc --data-only --exclude-table-data=public.alembic_version`.
+El esquema se reconstruye desde Alembic, con lo que se evitan opciones de
+columnas que el volcado completo de RDS agrega al DDL. Para probar la copia:
+
+1. Crea una base **local y vacía** para la restauración. Apunta `DATABASE_URL`
+   a esa base e instala la revisión de Alembic que tenía el origen del respaldo.
+   Para un respaldo actual, usa `python -m alembic upgrade head`. Para una copia
+   anterior a la unificación de folios, usa `python -m alembic upgrade 90ad21b48a2e`
+   si esa era la revisión de origen.
+2. En **esa base local recién creada**, retira los catálogos sembrados por
+   Alembic con `TRUNCATE perfil, estado RESTART IDENTITY CASCADE`.
+3. Ejecuta `pg_restore --data-only --no-owner --no-privileges --exit-on-error`
+   con la base local de destino y el archivo de datos. Ejecuta `alembic upgrade head`
+   después de restaurar. Luego aplica
+   `analytics/sql/01_fuente_powerbi.sql` y compara conteos y folios con Argos.
+
+## Preparar datos replicables en local
 
 Usa una base PostgreSQL local destinada a la demostración. Sigue los pasos de
 Compose y entorno Python del [README](../README.md). En `backend/.env` configura
@@ -24,14 +78,19 @@ psql -h 127.0.0.1 -U reclamos -d reclamos -f ../analytics/sql/01_fuente_powerbi.
 El [DDL SQL](../backend/sql/01_ddl.sql) es la salida de `alembic upgrade head --sql`.
 Es una vía alternativa para inicializar una base vacía. Elige DDL o Alembic para
 esa inicialización. El DML inserta 120 reclamos sintéticos vinculados a cuentas
-y catálogos. En una segunda ejecución conserva los folios existentes. Perfil
+y catálogos con folios `R-AAAA-NNNNNN`, igual que los reclamos de la app. En
+una segunda ejecución conserva los folios existentes. Perfil
 (4) y Estado (7) son excepciones por catálogo. El histórico de 2011 descrito en
 los informes tiene una procedencia distinta de esta muestra.
 
 Arranca FastAPI en el puerto 8000 y Vite con `VITE_API_URL=/api/v1` según el README.
-Las cuentas `admin@reclamos.test`, `supervisor@reclamos.test` y
-`funcionario1@reclamos.test` usan la contraseña local de la carga. Crea un
-consumidor nuevo en la interfaz o usa `consumidor1@reclamos.test`.
+Las cuentas `admin@demo.local`, `supervisor@demo.local`, `funcionario@demo.local`
+y `cliente@demo.local` comparten una contraseña de demostración. Consúltala
+en la configuración local o pídela al encargado. Para cambiarla de forma
+intencional, vuelve a cargar con el nuevo `SI1_HASH_DEMO` y la variable
+`SI1_ROTAR_CLAVE_DEMO=true`. Los accesos de PostgreSQL son independientes.
+En la presentación, aclara que las marcas se usan como referencia y que sus casos
+y resultados corresponden a una simulación académica.
 Prepara tres sesiones de navegador para cambiar de rol con rapidez.
 
 Crea la cuenta lectora, abre [Power BI](../analytics/README.md) y prueba el refresco
@@ -65,3 +124,6 @@ WHERE folio = 'R-2026-000001';
 - Completa dos ensayos con el ancho del proyector, un usuario que recorre la
   aplicación por primera vez y un folio distinto por ensayo. Registra versión,
   entorno, corte y resultado.
+- Antes de pulir la presentación visual, prueba la navegación por teclado y la
+  recuperación de errores en el equipo de la sala. Recuperación de acceso,
+  notificaciones y carga de adjuntos quedan como alcance posterior.

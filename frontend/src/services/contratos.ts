@@ -70,7 +70,9 @@ export type EventoApi = {
     | 'gestion'
     | 'solicitud_empresa'
     | 'respuesta_empresa'
+    | 'sin_respuesta_empresa'
     | 'otra_gestion_empresa'
+    | 'otra_gestion_sin_respuesta_empresa'
     | 'antecedentes_recibidos'
     | 'revision'
   fecha: string

@@ -12,7 +12,7 @@ from uuid import uuid4
 
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateSchema, DropSchema
 from utilidades import (
@@ -154,6 +154,31 @@ class PruebaPostgreSQL(PruebaAPI):
             ).json()
             self.assertEqual(filtro["total"], 1)
             self.assertEqual(filtro["items"][0]["folio"], creado["folio"])
+
+    def test_busqueda_por_folio_anterior_respeta_el_acceso_al_reclamo(self) -> None:
+        with TestClient(create_app(self.config, reloj=self.reloj)) as self.client:
+            supervisor = self.token(SUPERVISOR)
+            caso = self.crear_reclamo(supervisor)
+            motor = create_engine(self.config.url_postgresql())
+            self.addCleanup(motor.dispose)
+            with motor.begin() as conexion:
+                conexion.execute(
+                    text("UPDATE reclamo SET folio_anterior = 'SI1-0001' WHERE id_reclamo = :id"),
+                    {"id": caso["id"]},
+                )
+
+            ruta = "/api/v1/reclamos"
+            for folio in (caso["folio"], "si1-0001"):
+                resultado = self.client.get(ruta, headers=supervisor, params={"q": folio})
+                self.assertEqual(resultado.status_code, 200)
+                self.assertEqual(resultado.json()["total"], 1)
+                self.assertEqual(resultado.json()["items"][0]["folio"], caso["folio"])
+
+            no_asignado = self.client.get(
+                ruta, headers=self.token(FUNCIONARIO_1), params={"q": "SI1-0001"}
+            )
+            self.assertEqual(no_asignado.status_code, 200)
+            self.assertEqual(no_asignado.json()["total"], 0)
 
     def test_una_gestion_fallida_revierte_la_asignacion(self) -> None:
         app = create_app(self.config, reloj=self.reloj)

@@ -90,8 +90,11 @@ interno. Las operaciones de administración pertenecen al administrador.
 - `POST /reclamos/{id}/gestiones` registra una nota privada si recibe solo
   `descripcion`. `accion=analizar` avanza de asignado a en gestión.
   `accion=solicitar_empresa` valida `responder_antes_de` y pasa a espera de empresa.
-  `accion=registrar_respuesta` vuelve a gestión. `otra_gestion=true` deja constancia
-  de que se debe repetir el contacto. Esas notas y registros de empresa son internos.
+  `accion=registrar_respuesta` vuelve a gestión. `respondio` indica si la empresa
+  respondió y `otra_gestion=true` indica si se debe repetir el contacto. El
+  historial distingue ambas decisiones. Si se omite `respondio`, se interpreta
+  como respuesta excepto cuando el detalle anterior dice «La empresa no respondió
+  a tiempo.». Los registros de contacto con la empresa son internos.
 - `estado=cerrado` o `estado=anulado` con `comentario` guarda el resultado,
   la fecha y el evento comunicable. Antes de desactivar o cambiar el perfil de
   un funcionario con casos activos, hay que reasignarlos.
@@ -105,6 +108,11 @@ interno. Las operaciones de administración pertenecen al administrador.
 empresa y categoría), `orden` (`fecha_ingreso_desc` por defecto,
 `fecha_ingreso_asc`, `fecha_limite_asc`, `fecha_limite_desc`), `pagina` (desde 1)
 y `por_pagina` (1–100, por defecto 20).
+
+El folio visible sigue `R-AAAA-NNNNNN`, con el año de ingreso y el identificador
+del reclamo completado con ceros. En PostgreSQL, `q` también encuentra los casos
+por su referencia anterior `SI1-…` y devuelve el folio actual. Las rutas de
+detalle siguen usando el `id` numérico.
 
 Respuesta: `{"items": [...], "total": 13, "pagina": 1, "por_pagina": 20, "paginas": 1}`.
 
