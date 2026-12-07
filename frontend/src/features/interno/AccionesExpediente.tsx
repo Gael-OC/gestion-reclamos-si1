@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
-import { Glass } from '@/components/ui/Glass'
 import { TextField } from '@/components/ui/TextField'
 import { useAuth } from '@/features/auth/context'
 import {
@@ -25,10 +24,12 @@ export function AccionesExpediente({
   caso,
   historial,
   onActualizado,
+  asignacion,
 }: {
   caso: DetalleReclamoApi
   historial: EventoApi[]
   onActualizado: (aviso: string) => void
+  asignacion?: ReactNode
 }) {
   const { usuario } = useAuth()
   const solicitar = useApiInterna()
@@ -98,30 +99,32 @@ export function AccionesExpediente({
   }
   const empresa = caso.empresa_nombre
   const avisoRevision = caso.antecedentes_recibidos
-    ? 'Revisa la información entregada en el seguimiento.'
+    ? 'Revise la información entregada en el seguimiento.'
     : pendiente
       ? 'El expediente está a la espera de antecedentes del consumidor.'
-      : 'Revisa el expediente antes de asignar o decidir si necesita más información.'
+      : 'Revise el expediente antes de asignar o decidir si necesita más información.'
   return (
-    <Glass
-      title={
-        supervisor
-          ? 'Revisión del expediente'
+    <section
+      className="operativo-panel expediente-accion"
+      aria-labelledby="titulo-accion"
+    >
+      <h2 id="titulo-accion">
+        {supervisor
+          ? 'Próxima acción'
           : bloqueado
             ? 'Antecedentes del caso'
-            : paso.titulo
-      }
-      subtitle={
-        supervisor
+            : paso.titulo}
+      </h2>
+      <p>
+        {supervisor
           ? avisoRevision
           : bloqueado
             ? 'El caso podrá continuar cuando supervisión revise los antecedentes.'
-            : paso.texto
-      }
-      className="shrink-0 compact:p-4 [&>header]:mb-3"
-    >
+            : paso.texto}
+      </p>
       {supervisor ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="expediente-botones">
+          {asignacion}
           {caso.antecedentes_recibidos && caso.funcionario && (
             <Button variant="ink" onClick={() => abrir('revisar')}>
               Confirmar revisión
@@ -136,7 +139,7 @@ export function AccionesExpediente({
         </div>
       ) : (
         !bloqueado && (
-          <div className="flex flex-wrap gap-2">
+          <div className="expediente-botones">
             {paso.accion && (
               <Button
                 variant="ink"
@@ -311,6 +314,6 @@ export function AccionesExpediente({
           )}
         </Dialog>
       )}
-    </Glass>
+    </section>
   )
 }

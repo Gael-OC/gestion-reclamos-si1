@@ -1,0 +1,413 @@
+@layer components {
+  .recorrido-inicio {
+    gap: 1.35rem;
+  }
+
+  .recorrido-portada {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(16rem, 1fr);
+    align-items: center;
+    min-height: 20rem;
+    overflow: hidden;
+    background: linear-gradient(
+      112deg,
+      var(--color-glass-strong) 20%,
+      var(--color-glass-panel) 70%,
+      var(--color-brand-soft)
+    );
+  }
+
+  .recorrido-introduccion {
+    padding: 2.5rem 0 2.7rem 2.65rem;
+  }
+
+  .recorrido-introduccion h1 {
+    color: var(--color-ink);
+    font-size: 3.2rem;
+    line-height: 1.05;
+    font-weight: 670;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .recorrido-introduccion > p {
+    max-width: 43ch;
+    margin-top: 0.95rem;
+    color: var(--color-ink-muted);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  .recorrido-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 1.35rem;
+    margin-top: 1.5rem;
+  }
+
+  .recorrido-acciones .operativo-primario {
+    border-radius: 999px;
+    min-height: 2.9rem;
+    padding-inline: 1.2rem;
+  }
+
+  .recorrido-secundario {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    min-height: 2.3rem;
+    gap: 0.45rem;
+    padding-inline: 0.22rem;
+    color: var(--color-brand);
+    font-weight: 620;
+    text-underline-offset: 0.22em;
+  }
+
+  .recorrido-secundario:hover {
+    text-decoration: underline;
+  }
+  .recorrido-secundario svg {
+    flex: none;
+  }
+
+  .recorrido-ilustracion {
+    position: relative;
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    min-height: 16rem;
+    isolation: isolate;
+  }
+
+  .recorrido-ilustracion::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(
+      ellipse at 58% 55%,
+      var(--color-brand-soft),
+      transparent 65%
+    );
+  }
+
+  .recorrido-esfera {
+    position: absolute;
+    left: 52%;
+    top: 47%;
+    transform: translate(-50%, -50%);
+  }
+
+  .recorrido-esfera-menor {
+    position: absolute;
+    top: 17%;
+    left: 71%;
+  }
+
+  .recorrido-icono {
+    color: var(--color-brand);
+    filter: drop-shadow(0 8px 12px var(--color-glass-shade));
+  }
+
+  .recorrido-costa {
+    position: absolute;
+    inset: 21% 8% 20%;
+    background: var(--color-orb-marino);
+    mask: url('/images/coquimbo-monocromo.png') center / contain no-repeat;
+    opacity: 0.85;
+  }
+
+  .recorrido-continuidad > header {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+    padding: 1.05rem 1.35rem 0.75rem;
+  }
+
+  .recorrido-continuidad h2,
+  .recorrido-guia h2 {
+    font-size: 1.14rem;
+    line-height: 1.3;
+    font-weight: 650;
+    letter-spacing: -0.018em;
+  }
+
+  .recorrido-continuidad > header p,
+  .recorrido-sin-casos {
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .recorrido-sin-casos {
+    padding: 0.2rem 1.35rem 1.15rem;
+  }
+  .recorrido-vista-previa {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem 1.15rem;
+    border-top: 1px solid var(--color-glass-shade);
+    padding: 0.8rem 1.35rem 1rem;
+  }
+
+  .recorrido-asunto {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+  .recorrido-asunto h3 {
+    font-size: 1rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .recorrido-vista-previa .recorrido-secundario {
+    margin-left: 0.25rem;
+  }
+
+  .recorrido-registro-pagina,
+  .recorrido-cuenta {
+    width: 100%;
+    margin-inline: auto;
+    gap: 0.75rem;
+  }
+
+  .recorrido-registro {
+    display: grid;
+    grid-template-columns: minmax(0, 1.73fr) minmax(17.5rem, 1fr);
+    gap: 1.15rem;
+    align-items: start;
+  }
+
+  .recorrido-encabezado {
+    margin-bottom: 1rem;
+  }
+  .recorrido-encabezado h1,
+  .recorrido-comprobante h1 {
+    font-size: 2rem;
+    line-height: 1.13;
+    font-weight: 650;
+    letter-spacing: -0.029em;
+    overflow-wrap: anywhere;
+  }
+
+  .recorrido-encabezado p,
+  .recorrido-texto {
+    margin-top: 0.48rem;
+    color: var(--color-ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .recorrido-formulario,
+  .recorrido-comprobante {
+    min-width: 0;
+  }
+
+  .recorrido-formulario input {
+    min-width: 0;
+  }
+  .recorrido-formulario fieldset {
+    border: 0;
+  }
+  .recorrido-guia {
+    min-width: 0;
+    padding: 1.25rem 1.35rem 1.4rem;
+    background-color: var(--color-brand-soft);
+  }
+
+  .recorrido-guia-encabezado {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .recorrido-guia-encabezado > span {
+    color: var(--color-brand);
+  }
+  .recorrido-guia ul {
+    margin-top: 1.2rem;
+    display: grid;
+    gap: 0.95rem;
+  }
+  .recorrido-guia li {
+    display: grid;
+    grid-template-columns: 1.1rem 1fr;
+    gap: 0.65rem;
+  }
+  .recorrido-guia li svg {
+    color: var(--color-brand);
+    margin-top: 0.12rem;
+  }
+  .recorrido-guia li p {
+    font-weight: 620;
+  }
+  .recorrido-guia li span {
+    display: block;
+    margin-top: 0.12rem;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .recorrido-borrador {
+    margin-top: 1.15rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-glass-shade);
+    overflow-wrap: anywhere;
+  }
+  .recorrido-borrador h3 {
+    color: var(--color-ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 550;
+  }
+  .recorrido-borrador > p {
+    margin-top: 0.25rem;
+  }
+  .recorrido-comprobante > span {
+    margin-bottom: 0.75rem;
+  }
+  .recorrido-comprobante .recorrido-acciones {
+    margin-top: 1.15rem;
+  }
+
+  .recorrido-datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.6rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-glass-shade);
+  }
+
+  .recorrido-datos dt {
+    display: flex;
+    align-items: center;
+    gap: 0.42rem;
+    margin-bottom: 0.2rem;
+    color: var(--color-ink-muted);
+    font-size: 0.875rem;
+  }
+
+  .recorrido-datos dd {
+    padding: 0.05rem 0;
+    font-weight: 590;
+    overflow-wrap: anywhere;
+  }
+
+  .recorrido-perfil {
+    display: grid;
+    grid-template-columns: minmax(12rem, 0.75fr) minmax(0, 1.25fr);
+  }
+  .recorrido-identidad {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.7rem;
+    border-right: 1px solid var(--color-glass-rim);
+    border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+    background: radial-gradient(
+      ellipse at 48% 42%,
+      var(--color-glass-strong),
+      var(--color-brand-soft)
+    );
+    text-align: center;
+  }
+
+  .recorrido-identidad p {
+    font-size: 1.25rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .recorrido-datos-cuenta {
+    min-width: 0;
+    padding: 1.7rem 2rem 1.9rem;
+  }
+  .recorrido-datos-cuenta .recorrido-datos {
+    margin-bottom: 1.15rem;
+  }
+
+  @media (min-width: 62rem) {
+    .recorrido-inicio,
+    .recorrido-portada,
+    .recorrido-registro-pagina,
+    .recorrido-registro {
+      flex: 1;
+    }
+
+    .recorrido-perfil {
+      min-height: min(52vh, 29rem);
+    }
+
+    .recorrido-registro {
+      align-items: stretch;
+    }
+
+    .recorrido-guia {
+      align-self: start;
+    }
+
+    .recorrido-formulario,
+    .recorrido-campos,
+    .recorrido-descripcion {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .recorrido-campos,
+    .recorrido-campos > fieldset,
+    .recorrido-descripcion > textarea {
+      flex: 1;
+    }
+
+    .recorrido-campos > fieldset {
+      grid-template-rows: auto auto minmax(min-content, 1fr);
+    }
+
+    .recorrido-datos-cuenta,
+    .recorrido-comprobante {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    .recorrido-datos-cuenta {
+      padding-inline: 2.5rem;
+    }
+
+    .recorrido-datos-cuenta .recorrido-datos {
+      align-self: stretch;
+    }
+
+    .recorrido-esfera {
+      scale: 1.17;
+    }
+  }
+
+  @media (min-width: 62rem) and (min-height: 50rem) {
+    .recorrido-esfera {
+      scale: 1.4;
+    }
+
+    .recorrido-costa {
+      inset-inline: 5%;
+    }
+  }
+
+  @media (max-width: 61rem) {
+    .recorrido-portada {
+      grid-template-columns: minmax(0, 1.4fr) minmax(11rem, 1fr);
+    }
+    .recorrido-introduccion {
+      padding: 1.6rem;
+    }
+    .recorrido-registro,
+    .recorrido-perfil {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .recorrido-identidad {
+      border-right: 0;
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+  }
+}

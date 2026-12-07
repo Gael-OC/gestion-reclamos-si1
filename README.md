@@ -125,7 +125,7 @@ frontend a `CORS_ORIGINS`. Para probar con `--port 5174`, conserva el proxy
 relativo o autoriza ese origen en el backend.
 
 Desde el acceso, crea una cuenta de consumidor y registra un reclamo. Entra con
-`supervisor@reclamos.test` y la contraseña local para revisarlo desde **Bandeja**.
+`supervisor@reclamos.test` y la contraseña local para revisarlo desde **Bandeja de trabajo**.
 Puedes pedir antecedentes, abrir los recibidos y asignar el caso. El
 funcionario lo gestiona desde **Mis casos**. Después de publicar y cerrar, el
 consumidor puede recargar y leer el resultado. El administrador accede a
@@ -135,7 +135,15 @@ Para abrir la demostración independiente con datos de muestra, ejecuta Vite
 sin definir `VITE_API_URL`. Para ensayar con PostgreSQL, la carga de 120 reclamos y
 Power BI, sigue [el guion de defensa](docs/defensa.md).
 
-#### Rutas de la demostración
+En el modo conectado, `/portal`, `/supervisor` y `/funcionario` abren
+el inicio de cada perfil con sus acciones y un expediente relevante. Los
+listados se abren desde **Mis reclamos** (`/portal/reclamos`), **Mis casos**
+(`/funcionario/casos`) o el menú de supervisión. **Bandeja de trabajo**
+(`/supervisor/bandeja`) reúne ingresos por revisar, antecedentes recibidos y
+alertas de plazo. **Todos los reclamos** (`/reclamos`) permite consultar
+expedientes de cualquier estado.
+
+#### Rutas de la demostración sin API
 
 | Ruta                            | Vista                                                     |
 | ------------------------------- | --------------------------------------------------------- |

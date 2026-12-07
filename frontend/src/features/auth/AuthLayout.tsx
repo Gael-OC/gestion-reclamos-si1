@@ -13,7 +13,11 @@ export function AuthLayout({
 }) {
   const mostrarInformacion = Boolean(informacion)
   return (
-    <main className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-4 sm:px-6 lg:px-10 [@media(max-height:600px)]:gap-3 [@media(max-height:600px)]:py-3 [@media(min-height:650px)]:gap-6 [@media(min-height:650px)]:py-6">
+    <main
+      id="contenido"
+      tabIndex={-1}
+      className="relative isolate flex min-h-dvh flex-col items-center justify-center gap-4 px-4 py-4 sm:px-6 lg:px-10 [@media(max-height:600px)]:gap-3 [@media(max-height:600px)]:py-3 [@media(min-height:650px)]:gap-6 [@media(min-height:650px)]:py-6"
+    >
       {!mostrarInformacion && (
         <div
           aria-hidden
@@ -28,7 +32,12 @@ export function AuthLayout({
       >
         <Link to="/login" className="flex w-fit items-center gap-3 rounded-md">
           <span className="glass-strong grid size-9 place-items-center rounded-full text-brand">
-            <Layers3 size={20} strokeWidth={1.5} aria-hidden />
+            <Layers3
+              size={20}
+              strokeWidth={1.75}
+              absoluteStrokeWidth
+              aria-hidden
+            />
           </span>
           <span className="text-title font-medium">Gestión de Reclamos</span>
         </Link>

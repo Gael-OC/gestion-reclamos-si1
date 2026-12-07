@@ -1,19 +1,21 @@
 import { useCallback, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { ArrowUpRight, Search } from 'lucide-react'
+import { useLocation, useSearchParams } from 'react-router'
+import { Inbox, Search } from 'lucide-react'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { Button } from '@/components/ui/Button'
-import { Glass } from '@/components/ui/Glass'
 import { useAuth } from '@/features/auth/context'
-import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
+import { rutaListadoInterno } from '@/features/interno/listadoApi'
 import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
-import { fechaCivil } from '@/features/interno/historialApi'
+import { PaginacionOperativa } from '@/features/reclamos/listado/PaginacionOperativa'
+import { RECLAMOS_POR_PAGINA } from '@/features/reclamos/listado/paginacion'
+import { TablaOperativa } from '@/features/reclamos/listado/TablaOperativa'
 import { useApiInterna, useConsulta } from '@/features/interno/useApiInterna'
 import type { PaginaReclamosApi } from '@/services/contratos'
 
 export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
   const solicitar = useApiInterna()
   const { usuario } = useAuth()
+  const { pathname, search } = useLocation()
   const [params, setParams] = useSearchParams()
   const busqueda = params.get('buscar')?.trim() ?? ''
   const cola = params.get('cola')
@@ -22,46 +24,26 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
     ? Number(paginaSolicitada)
     : 1
   const titulo = bandeja
-    ? 'Bandeja'
+    ? 'Bandeja de trabajo'
     : usuario?.rol === 'funcionario'
       ? 'Mis casos'
-      : 'Reclamos'
+      : 'Todos los reclamos'
 
+  const funcionarioId = usuario?.rol === 'funcionario' ? usuario.id : undefined
   const consultar = useCallback(
-    (signal: AbortSignal) => {
-      const query = new URLSearchParams({ pagina: String(pagina) })
-      if (bandeja) {
-        if (cola === 'antecedentes') {
-          query.set('antecedentes_recibidos', 'true')
-        } else if (cola === 'vencido' || cola === 'por_vencer') {
-          query.set('situacion_plazo', cola)
-        } else {
-          query.set('estado', 'ingresado')
-          query.set('sin_asignar', 'true')
-          query.set('antecedentes_recibidos', 'false')
-        }
-        query.set('orden', 'fecha_limite_asc')
-      } else if (usuario?.rol === 'funcionario') {
-        if (cola === 'cerrados') {
-          query.append('estado', 'cerrado')
-          query.append('estado', 'anulado')
-        } else {
-          for (const estado of [
-            'asignado',
-            'en_gestion',
-            'esperando_empresa',
-            'pendiente_antecedentes',
-          ]) {
-            query.append('estado', estado)
-          }
-          query.set('orden', 'fecha_limite_asc')
-        }
-        query.set('funcionario_id', usuario.id)
-      }
-      if (busqueda) query.set('q', busqueda)
-      return solicitar<PaginaReclamosApi>(`/reclamos?${query}`, { signal })
-    },
-    [solicitar, pagina, bandeja, busqueda, cola, usuario],
+    (signal: AbortSignal) =>
+      solicitar<PaginaReclamosApi>(
+        rutaListadoInterno({
+          bandeja,
+          funcionarioId,
+          cola,
+          busqueda,
+          pagina,
+          porPagina: RECLAMOS_POR_PAGINA,
+        }),
+        { signal },
+      ),
+    [solicitar, pagina, bandeja, busqueda, cola, funcionarioId],
   )
   const { datos, error, recargar } = useConsulta(consultar)
 
@@ -91,149 +73,107 @@ export function ReclamosApiPage({ bandeja = false }: { bandeja?: boolean }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5">
+    <div className="operativo-pagina">
       <PageHeading
         title={titulo}
         subtitle={
           bandeja
-            ? 'Revisa ingresos, antecedentes recibidos y plazos'
-            : undefined
+            ? 'Priorice ingresos sin asignar, antecedentes recibidos y casos con alertas de plazo.'
+            : usuario?.rol === 'funcionario'
+              ? 'Gestione sus reclamos por orden de vencimiento.'
+              : 'Busque expedientes en cualquier estado, incluidos los cerrados y anulados.'
         }
       />
-      <Glass className="flex min-h-0 flex-1 flex-col gap-4">
-        {(bandeja || usuario?.rol === 'funcionario') && (
-          <div className="flex flex-wrap gap-2">
-            {(bandeja
-              ? [
-                  ['', 'Por revisar'],
-                  ['antecedentes', 'Antecedentes recibidos'],
-                  ['vencido', 'Vencidos'],
-                  ['por_vencer', 'Por vencer'],
-                ]
-              : [
-                  ['', 'Activos'],
-                  ['cerrados', 'Cerrados'],
-                ]
-            ).map(([valor, etiqueta]) => (
-              <Button
-                key={valor}
-                size="sm"
-                aria-pressed={(cola ?? '') === valor}
-                variant={(cola ?? '') === valor ? 'ink' : 'glass'}
-                onClick={() => cambiarCola(valor)}
-              >
-                {etiqueta}
-              </Button>
-            ))}
-          </div>
-        )}
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={buscar}
-          role="search"
-        >
-          <label htmlFor="buscar-casos" className="sr-only">
-            Folio, empresa o consumidor
-          </label>
-          <input
-            key={busqueda}
-            id="buscar-casos"
-            name="buscar"
-            type="search"
-            defaultValue={busqueda}
-            placeholder="Folio, empresa o consumidor"
-            className="h-11 w-full max-w-sm rounded-full border border-glass-rim bg-glass-strong px-4 text-body"
-          />
-          <Button type="submit" icon={Search}>
-            Buscar
-          </Button>
-          {busqueda && (
-            <Button onClick={() => setParams(cola ? { cola } : {})}>
-              Limpiar búsqueda
-            </Button>
+      <section className="operativo-panel" aria-label={titulo}>
+        <div className="tabla-controles">
+          {(bandeja || usuario?.rol === 'funcionario') && (
+            <div
+              className="tabla-filtros"
+              role="group"
+              aria-label="Filtrar por cola"
+            >
+              {(bandeja
+                ? [
+                    ['', 'Por revisar'],
+                    ['antecedentes', 'Antecedentes recibidos'],
+                    ['vencido', 'Vencidos'],
+                    ['por_vencer', 'Por vencer'],
+                  ]
+                : [
+                    ['', 'Activos'],
+                    ['cerrados', 'Cerrados'],
+                  ]
+              ).map(([valor, etiqueta]) => (
+                <Button
+                  key={valor}
+                  className="tabla-filtro"
+                  aria-pressed={(cola ?? '') === valor}
+                  variant="ghost"
+                  onClick={() => cambiarCola(valor)}
+                >
+                  {etiqueta}
+                </Button>
+              ))}
+            </div>
           )}
-        </form>
+          <form
+            className="tabla-busqueda"
+            onSubmit={buscar}
+            role="search"
+            aria-label={`Buscar en ${titulo.toLowerCase()}`}
+          >
+            <label htmlFor="buscar-casos" className="sr-only">
+              Folio, asunto, empresa o consumidor
+            </label>
+            <input
+              key={busqueda}
+              id="buscar-casos"
+              name="buscar"
+              type="search"
+              defaultValue={busqueda}
+              placeholder="Folio, asunto o empresa"
+              className="tabla-campo"
+            />
+            <Button type="submit" icon={Search} variant="ink">
+              Buscar
+            </Button>
+            {busqueda && (
+              <Button
+                variant="ghost"
+                onClick={() => setParams(cola ? { cola } : {})}
+              >
+                Limpiar
+              </Button>
+            )}
+          </form>
+        </div>
 
         {!datos ? (
           <EstadoConsulta error={error} recargar={recargar} />
         ) : (
           <>
             {datos.items.length > 0 ? (
-              <ul className="flex flex-col gap-2 tall:min-h-0 tall:overflow-y-auto tall:pr-1">
-                {datos.items.map((reclamo) => (
-                  <li key={reclamo.id}>
-                    <Link
-                      to={`/reclamos/${reclamo.id}`}
-                      state={{ desdeBandeja: bandeja }}
-                      className="glass-tile grid items-center gap-3 p-4 hover:bg-glass-strong sm:grid-cols-[minmax(0,1fr)_auto_auto]"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-id font-mono text-brand">
-                          {reclamo.folio}
-                        </p>
-                        <p className="break-words font-medium">
-                          {reclamo.asunto ?? reclamo.empresa_nombre}
-                        </p>
-                        <p className="text-caption text-ink-muted">
-                          {reclamo.consumidor_nombre} · {reclamo.categoria} ·{' '}
-                          {reclamo.funcionario?.nombre ?? 'Sin asignar'}
-                        </p>
-                        <p className="mt-1 text-caption text-ink-muted">
-                          Fecha límite:{' '}
-                          {fechaCivil.format(
-                            new Date(reclamo.plazo.fecha_limite),
-                          )}
-                          {reclamo.antecedentes_recibidos &&
-                            ' · Antecedentes recibidos'}
-                        </p>
-                      </div>
-                      <EstadoBadge estado={reclamo.estado} />
-                      <ArrowUpRight size={16} aria-hidden />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <TablaOperativa
+                casos={datos.items}
+                titulo={titulo}
+                destino={(caso) => `/reclamos/${caso.id}`}
+                volver={pathname + search}
+              />
             ) : (
-              <p className="text-body text-ink-muted">
-                {datos.total > 0
-                  ? 'No hay reclamos en esta página.'
-                  : 'No se encontraron reclamos.'}
-              </p>
+              <div className="operativo-vacio" role="status">
+                <Inbox size={22} aria-hidden />
+                <p>
+                  {datos.total
+                    ? 'No hay reclamos en esta página.'
+                    : 'No se encontraron reclamos.'}
+                </p>
+                {busqueda && <p>Pruebe con otro texto o limpie la búsqueda.</p>}
+              </div>
             )}
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-glass-shade pt-3">
-              <p role="status" className="text-caption text-ink-muted">
-                {datos.total} {datos.total === 1 ? 'reclamo' : 'reclamos'}
-              </p>
-              {(datos.paginas > 1 || pagina > 1) && (
-                <nav
-                  aria-label="Paginación"
-                  className="flex items-center gap-2"
-                >
-                  <Button
-                    size="sm"
-                    disabled={pagina <= 1}
-                    onClick={() =>
-                      irAPagina(
-                        Math.min(pagina - 1, Math.max(1, datos.paginas)),
-                      )
-                    }
-                  >
-                    Anterior
-                  </Button>
-                  <span className="text-caption">Página {pagina}</span>
-                  <Button
-                    size="sm"
-                    disabled={pagina >= datos.paginas}
-                    onClick={() => irAPagina(pagina + 1)}
-                  >
-                    Siguiente
-                  </Button>
-                </nav>
-              )}
-            </div>
+            <PaginacionOperativa datos={datos} pagina={pagina} ir={irAPagina} />
           </>
         )}
-      </Glass>
+      </section>
     </div>
   )
 }

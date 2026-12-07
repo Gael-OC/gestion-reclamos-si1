@@ -36,7 +36,12 @@ export function Button({
   type = 'button',
   ...rest
 }: ButtonProps) {
-  const iconSize = size === 'sm' ? 15 : 17
+  const iconProps = {
+    size: size === 'sm' ? 15 : 17,
+    strokeWidth: 2,
+    absoluteStrokeWidth: true,
+    className: 'shrink-0',
+  }
   return (
     <button
       type={type}
@@ -48,9 +53,9 @@ export function Button({
       )}
       {...rest}
     >
-      {IconLeft && <IconLeft size={iconSize} strokeWidth={1.6} aria-hidden />}
+      {IconLeft && <IconLeft {...iconProps} aria-hidden />}
       {children !== undefined && <span>{children}</span>}
-      {IconRight && <IconRight size={iconSize} strokeWidth={1.6} aria-hidden />}
+      {IconRight && <IconRight {...iconProps} aria-hidden />}
     </button>
   )
 }

@@ -1,4 +1,4 @@
-import { ESTADOS } from '@/features/reclamos/estados'
+import { ESTADOS, type Estado } from '@/features/reclamos/estados'
 import type { EventoApi } from '@/services/contratos'
 
 export const fechaCivil = new Intl.DateTimeFormat('es-CL', {
@@ -10,12 +10,6 @@ export const fechaLocal = new Intl.DateTimeFormat('es-CL', {
   day: '2-digit',
   month: '2-digit',
   year: 'numeric',
-  timeZone: 'America/Santiago',
-})
-
-const fechaEvento = new Intl.DateTimeFormat('es-CL', {
-  day: '2-digit',
-  month: '2-digit',
   timeZone: 'America/Santiago',
 })
 
@@ -36,31 +30,17 @@ const titulos: Record<EventoApi['tipo'], string> = {
   revision: 'Antecedentes revisados',
 }
 
-export function eventoHistorial(evento: EventoApi, publico = false) {
-  const cambio = evento.tipo === 'cambio_estado' && evento.estado_nuevo
-  const titulosCambio = {
-    pendiente_antecedentes: 'Solicitud de antecedentes',
-    cerrado: 'Caso cerrado',
-    anulado: 'Caso anulado',
-  }
-  const tituloCambio =
-    cambio && cambio in titulosCambio
-      ? titulosCambio[cambio as keyof typeof titulosCambio]
-      : undefined
-  return {
-    fecha: fechaEvento.format(new Date(evento.fecha)),
-    titulo: tituloCambio ?? titulos[evento.tipo],
-    tipo:
-      evento.tipo === 'creacion' ? ('sistema' as const) : ('gestion' as const),
-    detalle: [
-      !publico && evento.funcionario_nuevo?.nombre,
-      !tituloCambio &&
-        evento.estado_nuevo &&
-        ESTADOS[evento.estado_nuevo].label,
-      evento.detalle,
-      !publico && evento.usuario?.nombre,
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  }
+const titulosCambio: Partial<Record<Estado, string>> = {
+  pendiente_antecedentes: 'Solicitud de antecedentes',
+  en_gestion: 'Caso en gestión',
+  cerrado: 'Caso cerrado',
+  anulado: 'Caso anulado',
+}
+
+export function tituloEvento(evento: EventoApi) {
+  if (evento.tipo !== 'cambio_estado' || !evento.estado_nuevo)
+    return titulos[evento.tipo]
+  return (
+    titulosCambio[evento.estado_nuevo] ?? ESTADOS[evento.estado_nuevo].label
+  )
 }

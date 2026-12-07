@@ -1,11 +1,19 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { AppShell } from '@/components/layout/AppShell'
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+} from 'react-router'
+import { Backdrop } from '@/components/layout/Backdrop'
 import { AppLayoutApi } from '@/components/layout/AppLayout'
 import { AuthApiProvider } from '@/features/auth/AuthApiProvider'
 import { InicioPorSesion, RequireRole } from '@/features/auth/RequireRole'
 import { ClienteLayout } from '@/features/cliente/ClienteLayout'
 import { ClienteCuentaPage } from '@/pages/ClienteCuentaPage'
 import { ClienteNuevoReclamoPage } from '@/pages/ClienteNuevoReclamoPage'
+import { InicioOperativoPage } from '@/pages/InicioOperativoPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegistroClientePage } from '@/pages/RegistroClientePage'
 import { DetalleReclamoApiPage } from '@/pages/interno/DetalleReclamoApiPage'
@@ -19,12 +27,22 @@ export function RouterInterno() {
     <BrowserRouter>
       <AuthApiProvider>
         <Routes>
-          <Route element={<AppShell />}>
+          <Route
+            element={
+              <div className="operativo">
+                <Backdrop />
+                <a href="#contenido" className="operativo-salto">
+                  Saltar al contenido
+                </a>
+                <Outlet />
+              </div>
+            }
+          >
             <Route path="/login" element={<LoginPage />} />
             <Route path="/registro" element={<RegistroClientePage />} />
             <Route element={<RequireRole roles={['cliente']} />}>
               <Route path="/portal" element={<ClienteLayout conectado />}>
-                <Route index element={<Navigate to="reclamos" replace />} />
+                <Route index element={<InicioOperativoPage />} />
                 <Route path="reclamos" element={<MisReclamosApiPage />} />
                 <Route
                   path="reclamos/nuevo"
@@ -53,17 +71,18 @@ export function RouterInterno() {
                     <RequireRole roles={['administrador', 'supervisor']} />
                   }
                 >
-                  <Route
-                    path="/supervisor"
-                    element={<Navigate to="/supervisor/bandeja" replace />}
-                  />
+                  <Route path="/supervisor" element={<InicioOperativoPage />} />
                   <Route
                     path="/supervisor/bandeja"
                     element={<ReclamosApiPage bandeja />}
                   />
                 </Route>
                 <Route element={<RequireRole roles={['funcionario']} />}>
-                  <Route path="/funcionario" element={<ReclamosApiPage />} />
+                  <Route path="/funcionario" element={<InicioFuncionario />} />
+                  <Route
+                    path="/funcionario/casos"
+                    element={<ReclamosApiPage />}
+                  />
                 </Route>
                 <Route element={<RequireRole roles={['administrador']} />}>
                   <Route
@@ -83,5 +102,15 @@ export function RouterInterno() {
         </Routes>
       </AuthApiProvider>
     </BrowserRouter>
+  )
+}
+
+// Conserva los filtros de los enlaces al listado anteriores al espacio de inicio.
+function InicioFuncionario() {
+  const { search } = useLocation()
+  return search ? (
+    <Navigate to={'/funcionario/casos' + search} replace />
+  ) : (
+    <InicioOperativoPage />
   )
 }

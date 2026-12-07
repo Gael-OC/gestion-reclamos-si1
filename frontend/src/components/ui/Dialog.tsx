@@ -31,14 +31,31 @@ export function Dialog({
   onSubmit,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
+  const focoAnterior = useRef<HTMLElement | null>(null)
   const titleId = useId()
   const descId = useId()
 
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      focoAnterior.current =
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
+      dialog.showModal()
+    }
     if (!open && dialog.open) dialog.close()
+    if (!open) return
+
+    return () => {
+      const origen = focoAnterior.current
+      requestAnimationFrame(() => {
+        if (dialog.isConnected && dialog.open) return
+        if (origen?.isConnected && document.activeElement === document.body)
+          origen.focus({ preventScroll: true })
+      })
+    }
   }, [open])
 
   const body = (

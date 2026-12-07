@@ -7,10 +7,9 @@ import { SessionControl } from '@/features/auth/SessionControl'
 
 type TopBarProps = {
   onBuscar: (texto: string) => void
-  busquedaInterna?: boolean
 }
 
-export function TopBar({ onBuscar, busquedaInterna = false }: TopBarProps) {
+export function TopBar({ onBuscar }: TopBarProps) {
   const { pathname } = useLocation()
   const [texto, setTexto] = useState('')
 
@@ -38,11 +37,7 @@ export function TopBar({ onBuscar, busquedaInterna = false }: TopBarProps) {
               type="search"
               value={texto}
               onChange={(event) => setTexto(event.target.value)}
-              placeholder={
-                busquedaInterna
-                  ? 'Buscar folio, empresa o consumidor'
-                  : 'Buscar folio, empresa o asunto'
-              }
+              placeholder="Buscar folio, empresa o asunto"
               className="w-full bg-transparent text-body text-ink outline-none placeholder:text-ink-muted focus-visible:shadow-none [&::-webkit-search-cancel-button]:hidden"
             />
           </label>

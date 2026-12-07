@@ -61,8 +61,7 @@ export function RegistroClientePage() {
 
   return (
     <AuthLayout>
-      <p className="text-caption font-medium text-brand">PORTAL DEL CLIENTE</p>
-      <h1 className="mt-2 text-display">Crea tu cuenta</h1>
+      <h1 className="text-display">Crea tu cuenta</h1>
       <p className="mt-2 text-body text-ink-muted">
         Un espacio para registrar tus reclamos y seguir sus avances.
       </p>

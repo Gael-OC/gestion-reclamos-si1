@@ -8,10 +8,10 @@ import { useAuth } from '@/features/auth/context'
 import { AccionesExpediente } from '@/features/interno/AccionesExpediente'
 import { AsignarReclamoDialog } from '@/features/interno/AsignarReclamoDialog'
 import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
-import { eventoHistorial, fechaCivil } from '@/features/interno/historialApi'
+import { fechaLocal } from '@/features/interno/historialApi'
 import { useApiInterna, useConsulta } from '@/features/interno/useApiInterna'
-import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
-import { Historial } from '@/features/reclamos/detalle/Historial'
+import { ExpedienteCabecera } from '@/features/reclamos/detalle/ExpedienteCabecera'
+import { SeguimientoExpediente } from '@/features/reclamos/detalle/SeguimientoExpediente'
 import type { DetalleReclamoApi, EventoApi } from '@/services/contratos'
 
 const CANALES: Record<DetalleReclamoApi['canal'], string> = {
@@ -24,7 +24,17 @@ const CANALES: Record<DetalleReclamoApi['canal'], string> = {
 export function DetalleReclamoApiPage() {
   const { reclamoId = '' } = useParams()
   const { state } = useLocation()
-  const volver = state?.desdeBandeja ? '/supervisor/bandeja' : '/reclamos'
+  const { usuario } = useAuth()
+  const destino = state?.volver
+  const volver =
+    typeof destino === 'string' &&
+    /^\/(?:supervisor(?:\/bandeja)?|reclamos|funcionario(?:\/casos)?)(?:\?|$)/.test(
+      destino,
+    )
+      ? destino
+      : usuario?.rol === 'funcionario'
+        ? '/funcionario/casos'
+        : '/reclamos'
   if (!/^[1-9]\d*$/.test(reclamoId))
     return (
       <Glass title="Reclamo no disponible">
@@ -61,31 +71,22 @@ function Ficha({ id, volver }: { id: string; volver: string }) {
     (reclamo.estado !== 'pendiente_antecedentes' || reclamo.origen !== 'portal')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Link
-        to={volver}
-        className="inline-flex items-center gap-2 self-start text-label text-brand"
-      >
+    <div className="operativo-pagina">
+      <Link to={volver} className="expediente-volver">
         <ArrowLeft size={15} aria-hidden />
-        {volver === '/supervisor/bandeja'
-          ? 'Volver a la bandeja'
-          : 'Volver a los reclamos'}
+        {volver === '/supervisor' || volver === '/funcionario'
+          ? 'Volver al inicio'
+          : volver.startsWith('/supervisor/bandeja')
+            ? 'Volver a la bandeja'
+            : usuario?.rol === 'funcionario'
+              ? 'Volver a mis casos'
+              : 'Volver a los reclamos'}
       </Link>
-      <PageHeading
-        title={reclamo?.asunto ?? reclamo?.folio ?? 'Detalle del reclamo'}
-        subtitle={reclamo?.asunto ? reclamo.folio : undefined}
-        action={
-          asignable ? (
-            <Button
-              icon={UserPlus}
-              variant="ink"
-              onClick={() => setAbierto(true)}
-            >
-              {reclamo?.funcionario ? 'Reasignar' : 'Asignar'}
-            </Button>
-          ) : undefined
-        }
-      />
+      {reclamo ? (
+        <ExpedienteCabecera caso={reclamo} />
+      ) : (
+        <PageHeading title="Detalle del reclamo" />
+      )}
       {aviso && (
         <p role="status" className="text-body text-success">
           {aviso}
@@ -96,76 +97,71 @@ function Ficha({ id, volver }: { id: string; volver: string }) {
           <EstadoConsulta error={error} recargar={recargar} />
         </Glass>
       ) : (
-        <>
+        <div className="expediente-cuerpo">
           <AccionesExpediente
             caso={datos.reclamo}
             historial={datos.historial}
+            asignacion={
+              asignable && (
+                <Button
+                  icon={UserPlus}
+                  variant={reclamo?.funcionario ? 'glass' : 'ink'}
+                  onClick={() => setAbierto(true)}
+                >
+                  {reclamo?.funcionario ? 'Reasignar' : 'Asignar'}
+                </Button>
+              )
+            }
             onActualizado={(mensaje) => {
               setAviso(mensaje)
               recargar()
             }}
           />
-          <div className="grid min-h-0 flex-1 items-start gap-5 lg:grid-cols-2 tall:overflow-y-auto">
-            <Glass
-              title={datos.reclamo.empresa_nombre}
-              subtitle={datos.reclamo.categoria}
-            >
-              <EstadoBadge estado={datos.reclamo.estado} />
-              <dl className="my-4 grid gap-3 sm:grid-cols-2">
+          <SeguimientoExpediente eventos={datos.historial} />
+          <section
+            className="operativo-panel expediente-datos"
+            aria-labelledby="datos-internos"
+          >
+            <h2 id="datos-internos">Datos del reclamo</h2>
+            {datos.reclamo.resultado && (
+              <div className="expediente-resultado">
+                <h3>
+                  {datos.reclamo.estado === 'anulado'
+                    ? 'Motivo de anulación'
+                    : 'Resultado comunicado'}
+                </h3>
+                <p>{datos.reclamo.resultado}</p>
+              </div>
+            )}
+            <p className="expediente-descripcion">
+              {datos.reclamo.descripcion}
+            </p>
+            <dl className="expediente-datos-grid">
+              <div>
+                <dt>Consumidor</dt>
+                <dd>{datos.reclamo.consumidor_nombre}</dd>
+              </div>
+              <div>
+                <dt>Ingreso</dt>
+                <dd>
+                  <time dateTime={datos.reclamo.fecha_ingreso}>
+                    {fechaLocal.format(new Date(datos.reclamo.fecha_ingreso))}
+                  </time>
+                </dd>
+              </div>
+              <div>
+                <dt>Canal</dt>
+                <dd>{CANALES[datos.reclamo.canal]}</dd>
+              </div>
+              {datos.reclamo.comuna && (
                 <div>
-                  <dt className="text-caption text-ink-muted">Consumidor</dt>
-                  <dd>{datos.reclamo.consumidor_nombre}</dd>
+                  <dt>Comuna</dt>
+                  <dd>{datos.reclamo.comuna}</dd>
                 </div>
-                <div>
-                  <dt className="text-caption text-ink-muted">Responsable</dt>
-                  <dd>{datos.reclamo.funcionario?.nombre ?? 'Sin asignar'}</dd>
-                </div>
-                <div>
-                  <dt className="text-caption text-ink-muted">Fecha límite</dt>
-                  <dd>
-                    {fechaCivil.format(
-                      new Date(datos.reclamo.plazo.fecha_limite),
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-caption text-ink-muted">Canal</dt>
-                  <dd>{CANALES[datos.reclamo.canal]}</dd>
-                </div>
-                {datos.reclamo.comuna && (
-                  <div>
-                    <dt className="text-caption text-ink-muted">Comuna</dt>
-                    <dd>{datos.reclamo.comuna}</dd>
-                  </div>
-                )}
-              </dl>
-              <p className="whitespace-pre-wrap break-words text-body">
-                {datos.reclamo.descripcion}
-              </p>
-              {datos.reclamo.resultado && (
-                <section className="mt-4 border-t border-glass-shade pt-3">
-                  <h3 className="text-label font-medium">Resultado</h3>
-                  <p className="whitespace-pre-wrap break-words text-body">
-                    {datos.reclamo.resultado}
-                  </p>
-                </section>
               )}
-            </Glass>
-            <Glass title="Seguimiento">
-              {datos.historial.length ? (
-                <Historial
-                  eventos={datos.historial.map((evento) =>
-                    eventoHistorial(evento),
-                  )}
-                />
-              ) : (
-                <p className="text-body text-ink-muted">
-                  Aún no hay eventos registrados.
-                </p>
-              )}
-            </Glass>
-          </div>
-        </>
+            </dl>
+          </section>
+        </div>
       )}
       {abierto && reclamo && (
         <AsignarReclamoDialog

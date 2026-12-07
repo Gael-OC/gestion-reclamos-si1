@@ -1,5 +1,6 @@
 import { FileText, House, UserRound } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
+import { MarcoOperativo } from '@/components/layout/MarcoOperativo'
 import { Glass } from '@/components/ui/Glass'
 import { SideRail } from '@/components/layout/SideRail'
 import { SessionControl } from '@/features/auth/SessionControl'
@@ -19,10 +20,14 @@ const nav = [
 
 export function ClienteLayout({ conectado = false }: { conectado?: boolean }) {
   const { usuario, cerrarSesion } = useAuth()
+  if (conectado)
+    return (
+      <MarcoOperativo items={nav.map((item) => ({ ...item, end: true }))} />
+    )
   return (
     <div className="flex min-h-dvh gap-6 px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:px-10 lg:py-8 xl:px-16 compact:gap-5 compact:py-5">
       <SideRail
-        items={conectado ? nav.filter((item) => item.to !== '/portal') : nav}
+        items={nav}
         usuario={usuario?.nombre ?? ''}
         onSalir={cerrarSesion}
         mostrarNotificaciones={false}

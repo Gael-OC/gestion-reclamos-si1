@@ -11,3 +11,5 @@ export function paginasVisibles(
   }
   return [1, 'inicio', actual - 1, actual, actual + 1, 'fin', total]
 }
+
+export const RECLAMOS_POR_PAGINA = '8'

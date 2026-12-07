@@ -1,27 +1,29 @@
 import { useCallback, useState, type FormEvent } from 'react'
 import { ArrowLeft, Send } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { Button } from '@/components/ui/Button'
 import { Glass } from '@/components/ui/Glass'
 import { TextField } from '@/components/ui/TextField'
 import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
-import {
-  eventoHistorial,
-  fechaCivil,
-  fechaLocal,
-} from '@/features/interno/historialApi'
+import { fechaLocal } from '@/features/interno/historialApi'
 import {
   mensajeApi,
   useApiInterna,
   useConsulta,
 } from '@/features/interno/useApiInterna'
-import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
-import { Historial } from '@/features/reclamos/detalle/Historial'
+import { ExpedienteCabecera } from '@/features/reclamos/detalle/ExpedienteCabecera'
+import { SeguimientoExpediente } from '@/features/reclamos/detalle/SeguimientoExpediente'
 import type { DetalleReclamoApi, EventoApi } from '@/services/contratos'
 
 export function DetallePortalApiPage() {
   const { reclamoId = '' } = useParams()
+  const { state } = useLocation()
+  const volver =
+    typeof state?.volver === 'string' &&
+    /^\/portal(?:\/reclamos)?(?:\?|$)/.test(state.volver)
+      ? state.volver
+      : '/portal/reclamos'
   const solicitar = useApiInterna()
   const [aviso, setAviso] = useState('')
   const ruta = '/reclamos/' + reclamoId
@@ -43,18 +45,16 @@ export function DetallePortalApiPage() {
       .reverse()
       .find((evento) => evento.estado_nuevo === 'pendiente_antecedentes')
   return (
-    <div className="flex flex-1 flex-col gap-4">
-      <Link
-        to="/portal/reclamos"
-        className="inline-flex items-center gap-2 self-start text-label text-brand underline-offset-4 hover:underline"
-      >
-        <ArrowLeft size={16} aria-hidden /> Volver a mis reclamos
+    <div className="operativo-pagina">
+      <Link to={volver} className="expediente-volver">
+        <ArrowLeft size={16} aria-hidden />
+        {volver === '/portal' ? 'Volver al inicio' : 'Volver a mis reclamos'}
       </Link>
-      <PageHeading
-        title={caso?.asunto ?? caso?.folio ?? 'Detalle del reclamo'}
-        subtitle={caso && caso.folio + ' · ' + caso.empresa_nombre}
-        action={caso && <EstadoBadge estado={caso.estado} />}
-      />
+      {caso ? (
+        <ExpedienteCabecera caso={caso} portal />
+      ) : (
+        <PageHeading title="Detalle del reclamo" />
+      )}
       {aviso && (
         <p role="status" className="text-body text-success">
           {aviso}
@@ -65,8 +65,8 @@ export function DetallePortalApiPage() {
           <EstadoConsulta error={error} recargar={recargar} />
         </Glass>
       ) : (
-        <>
-          {datos.caso.estado === 'pendiente_antecedentes' && (
+        <div className="expediente-cuerpo">
+          {datos.caso.estado === 'pendiente_antecedentes' ? (
             <AporteFormulario
               key={reclamoId}
               solicitud={
@@ -83,59 +83,46 @@ export function DetallePortalApiPage() {
                 recargar()
               }}
             />
+          ) : (
+            datos.caso.resultado && (
+              <section
+                className="operativo-panel expediente-accion expediente-resultado"
+                aria-labelledby="resultado-portal"
+              >
+                <h2 id="resultado-portal">
+                  {datos.caso.estado === 'anulado'
+                    ? 'Motivo de anulación'
+                    : 'Resultado del reclamo'}
+                </h2>
+                <p>{datos.caso.resultado}</p>
+              </section>
+            )
           )}
-          {datos.caso.resultado && (
-            <Glass
-              title={
-                datos.caso.estado === 'anulado'
-                  ? 'Motivo de anulación'
-                  : 'Resultado del reclamo'
-              }
-            >
-              <p className="whitespace-pre-wrap break-words text-body">
-                {datos.caso.resultado}
-              </p>
-            </Glass>
-          )}
-          <div className="grid items-start gap-4 lg:grid-cols-2">
-            <Glass title="Datos del reclamo">
-              <p className="whitespace-pre-wrap break-words text-body">
-                {datos.caso.descripcion}
-              </p>
-              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-glass-rim pt-3">
-                <div>
-                  <dt className="text-caption text-ink-muted">Ingreso</dt>
-                  <dd>
+          <SeguimientoExpediente eventos={datos.historial} portal />
+          <section
+            className="operativo-panel expediente-datos"
+            aria-labelledby="datos-portal"
+          >
+            <h2 id="datos-portal">Datos del reclamo</h2>
+            <p className="expediente-descripcion">{datos.caso.descripcion}</p>
+            <dl className="expediente-datos-grid">
+              <div>
+                <dt>Ingreso</dt>
+                <dd>
+                  <time dateTime={datos.caso.fecha_ingreso}>
                     {fechaLocal.format(new Date(datos.caso.fecha_ingreso))}
-                  </dd>
-                </div>
+                  </time>
+                </dd>
+              </div>
+              {datos.caso.comuna && (
                 <div>
-                  <dt className="text-caption text-ink-muted">
-                    Fecha límite de gestión
-                  </dt>
-                  <dd>
-                    {fechaCivil.format(new Date(datos.caso.plazo.fecha_limite))}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-caption text-ink-muted">Mercado</dt>
-                  <dd>{datos.caso.categoria}</dd>
-                </div>
-                <div>
-                  <dt className="text-caption text-ink-muted">Comuna</dt>
+                  <dt>Comuna</dt>
                   <dd>{datos.caso.comuna}</dd>
                 </div>
-              </dl>
-            </Glass>
-            <Glass title="Seguimiento" subtitle="Novedades compartidas contigo">
-              <Historial
-                eventos={datos.historial.map((evento) =>
-                  eventoHistorial(evento, true),
-                )}
-              />
-            </Glass>
-          </div>
-        </>
+              )}
+            </dl>
+          </section>
+        </div>
       )}
     </div>
   )
@@ -172,7 +159,11 @@ function AporteFormulario({
     }
   }
   return (
-    <Glass title="Tu caso necesita más antecedentes">
+    <section
+      className="operativo-panel expediente-accion"
+      aria-labelledby="titulo-aporte"
+    >
+      <h2 id="titulo-aporte">Tu caso necesita más antecedentes</h2>
       <form className="space-y-4" noValidate onSubmit={confirmar}>
         <p className="whitespace-pre-wrap break-words text-body">{solicitud}</p>
         <TextField
@@ -197,6 +188,6 @@ function AporteFormulario({
           {enviando ? 'Enviando…' : 'Enviar antecedentes'}
         </Button>
       </form>
-    </Glass>
+    </section>
   )
 }

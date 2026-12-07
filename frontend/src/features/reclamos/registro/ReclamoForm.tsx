@@ -1,15 +1,19 @@
-import { useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
 import {
   ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
   Building2,
   CalendarDays,
   CircleCheck,
   FileText,
+  ClipboardCheck,
+  MessagesSquare,
+  Search,
   MapPin,
   Plus,
 } from 'lucide-react'
+import { Orb } from '@/components/ui/Orb'
 import { Glass } from '@/components/ui/Glass'
 import { Button } from '@/components/ui/Button'
 import { SelectField } from '@/components/ui/SelectField'
@@ -78,9 +82,11 @@ export function ReclamoForm() {
 export function FormularioReclamo({
   registrar,
   conectado = false,
+  volver = '/portal/reclamos',
 }: {
   registrar: Registrar
   conectado?: boolean
+  volver?: string
 }) {
   const navigate = useNavigate()
   const [datos, setDatos] = useState<NuevoReclamoDatos>(vacio)
@@ -92,6 +98,10 @@ export function FormularioReclamo({
   const [enviando, setEnviando] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState('')
   const completos = Object.values(datos).filter((value) => value.trim()).length
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (conectado && registrado) encabezado.current?.focus()
+  }, [conectado, registrado])
 
   function cambiar(campo: keyof NuevoReclamoDatos, value: string) {
     setDatos((prev) => ({ ...prev, [campo]: value }))
@@ -130,6 +140,55 @@ export function FormularioReclamo({
     }
   }
 
+  if (conectado && registrado) {
+    return (
+      <div className="recorrido-registro">
+        <Glass padding="lg" className="recorrido-comprobante">
+          <Orb size={3.75} className="text-success">
+            <CircleCheck size={28} strokeWidth={1.6} aria-hidden />
+          </Orb>
+          <h1 ref={encabezado} tabIndex={-1}>
+            Reclamo registrado
+          </h1>
+          <p className="recorrido-texto">{registrado.asunto}</p>
+          <dl className="recorrido-datos">
+            <div>
+              <dt>Folio</dt>
+              <dd className="font-mono text-brand">{registrado.folio}</dd>
+            </div>
+            <div>
+              <dt>Fecha límite</dt>
+              <dd>{registrado.limite}</dd>
+            </div>
+            <div>
+              <dt>Estado</dt>
+              <dd>
+                <EstadoBadge estado="ingresado" />
+              </dd>
+            </div>
+          </dl>
+          <div className="recorrido-acciones">
+            <Link
+              to={`/portal/reclamos/${registrado.id}`}
+              state={{ volver }}
+              className="operativo-primario"
+            >
+              Ver seguimiento{' '}
+              <ArrowRight
+                size={16}
+                strokeWidth={2}
+                absoluteStrokeWidth
+                className="shrink-0"
+                aria-hidden
+              />
+            </Link>
+          </div>
+        </Glass>
+        <GuiaRegistro registrado />
+      </div>
+    )
+  }
+
   if (registrado) {
     return (
       <div className="grid flex-1 place-items-center">
@@ -157,7 +216,7 @@ export function FormularioReclamo({
           <div className="mt-6 flex flex-wrap gap-3">
             <Button
               variant="ink"
-              iconRight={ArrowUpRight}
+              iconRight={ArrowRight}
               onClick={() => navigate(`/portal/reclamos/${registrado.id}`)}
             >
               Ver reclamo
@@ -185,16 +244,32 @@ export function FormularioReclamo({
       onSubmit={enviar}
       className={
         conectado
-          ? 'grid w-full max-w-4xl content-start'
+          ? 'recorrido-registro'
           : 'grid min-h-0 flex-1 gap-6 lg:grid-cols-3 compact:gap-5'
       }
     >
       <Glass
-        title="Antecedentes del reclamo"
-        subtitle="Completa los campos marcados con *"
-        className="flex min-h-0 flex-col lg:col-span-2 compact:p-4"
+        title={conectado ? undefined : 'Antecedentes del reclamo'}
+        subtitle={conectado ? undefined : 'Completa los campos marcados con *'}
+        className={
+          conectado
+            ? 'recorrido-formulario'
+            : 'flex min-h-0 flex-col lg:col-span-2 compact:p-4'
+        }
       >
-        <div className="min-h-0 flex-1 tall:overflow-y-auto tall:pr-1">
+        {conectado && (
+          <header className="recorrido-encabezado">
+            <h1>Nuevo reclamo</h1>
+            <p>Cuéntanos qué pasó y qué solución esperas de la empresa.</p>
+          </header>
+        )}
+        <div
+          className={
+            conectado
+              ? 'recorrido-campos'
+              : 'min-h-0 flex-1 tall:overflow-y-auto tall:pr-1'
+          }
+        >
           {errorEnvio && (
             <p role="alert" className="mb-4 text-body text-danger">
               {errorEnvio}
@@ -202,7 +277,7 @@ export function FormularioReclamo({
           )}
           {Object.values(errores).some(Boolean) && (
             <p role="alert" className="mb-4 text-caption text-danger">
-              Revise los campos marcados para continuar.
+              Revisa los campos marcados para continuar.
             </p>
           )}
           <fieldset
@@ -270,7 +345,11 @@ export function FormularioReclamo({
               required
               error={errores.descripcion}
               hint={`${datos.descripcion.length.toLocaleString('es-CL')} / 2.000 caracteres`}
-              className="sm:col-span-full"
+              className={
+                conectado
+                  ? 'sm:col-span-full recorrido-descripcion'
+                  : 'sm:col-span-full'
+              }
             />
           </fieldset>
         </div>
@@ -278,7 +357,7 @@ export function FormularioReclamo({
           <Button
             variant="ghost"
             icon={ArrowLeft}
-            onClick={() => navigate('/portal/reclamos')}
+            onClick={() => navigate(volver)}
             disabled={enviando}
           >
             Cancelar
@@ -289,6 +368,12 @@ export function FormularioReclamo({
         </div>
       </Glass>
 
+      {conectado && (
+        <GuiaRegistro
+          asunto={datos.asunto.trim()}
+          empresa={datos.empresa.trim()}
+        />
+      )}
       {!conectado && (
         <Glass className="flex min-w-0 flex-col gap-5 lg:min-h-0 compact:p-4">
           <div className="flex items-center justify-between gap-3">
@@ -354,5 +439,69 @@ export function FormularioReclamo({
         </Glass>
       )}
     </form>
+  )
+}
+
+function GuiaRegistro({
+  asunto,
+  empresa,
+  registrado = false,
+}: {
+  asunto?: string
+  empresa?: string
+  registrado?: boolean
+}) {
+  return (
+    <aside
+      className="glass-panel recorrido-guia"
+      aria-labelledby="titulo-guia-registro"
+    >
+      <div className="recorrido-guia-encabezado">
+        <Orb size={3.5}>
+          <ClipboardCheck size={25} strokeWidth={1.55} aria-hidden />
+        </Orb>
+        <h2 id="titulo-guia-registro">
+          {registrado ? 'Qué sigue' : 'Después de registrar'}
+        </h2>
+      </div>
+      <ul>
+        <li>
+          <FileText size={17} aria-hidden />
+          <div>
+            <p>Conserva tu folio</p>
+            <span>
+              {registrado
+                ? 'Puedes usarlo para identificar este reclamo.'
+                : 'Al enviar verás tu folio y la fecha límite de gestión.'}
+            </span>
+          </div>
+        </li>
+        <li>
+          <MessagesSquare size={17} aria-hidden />
+          <div>
+            <p>Revisa si te piden antecedentes</p>
+            <span>
+              Si necesitamos más información, podrás agregarla desde el reclamo.
+            </span>
+          </div>
+        </li>
+        <li>
+          <Search size={17} aria-hidden />
+          <div>
+            <p>Consulta el resultado</p>
+            <span>
+              El estado y la respuesta quedan disponibles en Mis reclamos.
+            </span>
+          </div>
+        </li>
+      </ul>
+      {(asunto || empresa) && (
+        <div className="recorrido-borrador">
+          <h3>Tu borrador</h3>
+          {asunto && <p>{asunto}</p>}
+          {empresa && <p className="text-ink-muted">{empresa}</p>}
+        </div>
+      )}
+    </aside>
   )
 }

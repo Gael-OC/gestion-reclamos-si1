@@ -1,3 +1,4 @@
+import { CircleAlert } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 
 export function EstadoConsulta({
@@ -9,15 +10,20 @@ export function EstadoConsulta({
 }) {
   if (!error)
     return (
-      <p role="status" className="text-body text-ink-muted">
-        Cargando…
-      </p>
+      <div className="consulta-estado" role="status">
+        <p>Cargando…</p>
+        <div className="consulta-esqueleto" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </div>
+      </div>
     )
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <p role="alert" className="text-body text-danger">
-        {error}
+    <div className="consulta-estado">
+      <p role="alert" className="consulta-error">
+        <CircleAlert size={19} aria-hidden /> {error}
       </p>
       <Button onClick={recargar}>Reintentar</Button>
     </div>
