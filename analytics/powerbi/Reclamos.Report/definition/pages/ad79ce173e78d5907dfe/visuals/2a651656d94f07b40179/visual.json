@@ -3,9 +3,9 @@
   "name": "2a651656d94f07b40179",
   "position": {
     "x": 36,
-    "y": 390,
+    "y": 386,
     "width": 594,
-    "height": 280,
+    "height": 314,
     "z": 1000,
     "tabOrder": 1000
   },
@@ -22,7 +22,7 @@
                     "value": "Conclusiones al corte del 08-12-2026",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
-                      "fontSize": "16px",
+                      "fontSize": "15px",
                       "color": "#14283C"
                     }
                   }
@@ -31,10 +31,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "• La demanda se concentró en noviembre: 84 de 110 reclamos. Los pendientes pasaron de 4 a fines de octubre a 82 a fines de noviembre y 90 al corte, sobre la referencia de 60 (KPI 2).",
+                    "value": "• Noviembre concentró 84 de los 110 reclamos: los pendientes subieron de 4 (octubre) a 90 al corte, sobre la referencia de 60 (KPI 2).",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -43,10 +43,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "• Los vencimientos llegan en diciembre: 40 casos activos vencidos (44 % de los pendientes) y 20 por vencer en 0 a 3 días (KPI 4 y 6).",
+                    "value": "• Al corte hay 40 vencidos (44 % de los pendientes) y 20 por vencer en 0 a 3 días (KPI 4 y 6).",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -58,7 +58,7 @@
                     "value": "• 30 casos siguen sin responsable y 10 de ellos ya vencieron: la asignación es el primer cuello de botella.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -67,10 +67,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "• La carga está desbalanceada: 24 casos en la cartera más cargada y 7 en la menos cargada (KPI 5).",
+                    "value": "• La carga es desigual: 24 casos en la cartera más cargada y 7 en la menos cargada (KPI 5).",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -79,10 +79,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "• De los 20 cierres, el 60 % fue en plazo y el promedio fue de 20,7 días (KPI 1 y 3).",
+                    "value": "• De los 20 cierres, el 60 % fue en plazo, con 20,7 días en promedio (KPI 1 y 3).",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -91,10 +91,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "• En 2011 el mercado financiero reunió el 35 % de los reclamos de la región y el proveedor acogió el 43 %.",
+                    "value": "• En 2011 el mercado financiero reunió el 35 % de los reclamos regionales; el proveedor acogió el 43 %.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -188,14 +188,14 @@
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "12D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "12D"
                 }
               }
             }

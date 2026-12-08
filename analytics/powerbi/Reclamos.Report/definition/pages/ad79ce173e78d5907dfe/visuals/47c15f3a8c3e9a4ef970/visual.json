@@ -3,9 +3,9 @@
   "name": "47c15f3a8c3e9a4ef970",
   "position": {
     "x": 650,
-    "y": 390,
+    "y": 386,
     "width": 594,
-    "height": 280,
+    "height": 314,
     "z": 1000,
     "tabOrder": 1000
   },
@@ -22,7 +22,7 @@
                     "value": "Propuestas de mejora",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
-                      "fontSize": "16px",
+                      "fontSize": "15px",
                       "color": "#14283C"
                     }
                   }
@@ -31,10 +31,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "1. Asignar cada reclamo el día de su ingreso: el supervisor revisa a diario el filtro «Sin responsable».",
+                    "value": "1. Asignar cada reclamo el día de su ingreso, revisando a diario el filtro «Sin responsable».",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -43,10 +43,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "2. Reasignar desde las carteras sobre 15 casos hacia las menos cargadas, empezando por los vencidos.",
+                    "value": "2. Reasignar desde las carteras sobre 15 casos, empezando por los vencidos.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -55,10 +55,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "3. Atender por fecha límite: los casos a 0 a 3 días del límite son la prioridad del día.",
+                    "value": "3. Atender por fecha límite: los casos a 0 a 3 días son la prioridad del día.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -67,10 +67,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "4. Fijar un plazo interno de 5 días para la respuesta de la empresa y hacerle seguimiento.",
+                    "value": "4. Fijar 5 días como plazo interno para la respuesta de la empresa.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -79,10 +79,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "5. Preparar a más de un funcionario en el mercado financiero, el de mayor volumen en 2011.",
+                    "value": "5. Preparar a más de un funcionario en el mercado financiero.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -91,10 +91,10 @@
               {
                 "textRuns": [
                   {
-                    "value": "6. Revisar este informe cada mes y ajustar las metas con datos reales de operación.",
+                    "value": "6. Revisar este informe cada mes y ajustar las metas con datos reales.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
-                      "fontSize": "13px",
+                      "fontSize": "12px",
                       "color": "#14283C"
                     }
                   }
@@ -188,14 +188,14 @@
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "12D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "16D"
+                  "Value": "12D"
                 }
               }
             }
