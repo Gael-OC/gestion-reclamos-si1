@@ -5,6 +5,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useMatch,
 } from 'react-router'
 import { Backdrop } from '@/components/layout/Backdrop'
 import { AppLayoutApi } from '@/components/layout/AppLayout'
@@ -27,17 +28,7 @@ export function RouterInterno() {
     <BrowserRouter>
       <AuthApiProvider>
         <Routes>
-          <Route
-            element={
-              <div className="operativo">
-                <Backdrop />
-                <a href="#contenido" className="operativo-salto">
-                  Saltar al contenido
-                </a>
-                <Outlet />
-              </div>
-            }
-          >
+          <Route element={<MarcoRutasConectadas />}>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/registro" element={<RegistroClientePage />} />
             <Route element={<RequireRole roles={['cliente']} />}>
@@ -102,6 +93,20 @@ export function RouterInterno() {
         </Routes>
       </AuthApiProvider>
     </BrowserRouter>
+  )
+}
+
+function MarcoRutasConectadas() {
+  const portal = useMatch('/portal/*')
+
+  return (
+    <div className={portal ? 'operativo operativo-portal' : 'operativo'}>
+      <Backdrop />
+      <a href="#contenido" className="operativo-salto">
+        Saltar al contenido
+      </a>
+      <Outlet />
+    </div>
   )
 }
 
