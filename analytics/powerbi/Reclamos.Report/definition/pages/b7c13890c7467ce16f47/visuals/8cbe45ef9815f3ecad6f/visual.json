@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Situación operativa",
+                    "value": "Situación y metas",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "34px",
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Reclamos abiertos, alertas de plazo y distribución del trabajo",
+                    "value": "Los seis KPI frente a las metas propuestas y su evolución mensual",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "17px",

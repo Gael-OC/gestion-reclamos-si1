@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
-  "name": "8f7d0102c35bf4a3e004",
+  "name": "0552275227583e5eea69",
   "position": {
-    "x": 650,
+    "x": 442,
     "y": 124,
-    "width": 287,
+    "width": 191,
     "height": 136,
-    "z": 2200,
-    "tabOrder": 2200
+    "z": 2000,
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "cardVisual",
@@ -23,11 +23,11 @@
                       "Entity": "Reclamos"
                     }
                   },
-                  "Property": "Vencidos"
+                  "Property": "Cumplimiento de plazos"
                 }
               },
-              "queryRef": "Reclamos.Vencidos",
-              "nativeQueryRef": "Vencidos"
+              "queryRef": "Reclamos.Cumplimiento de plazos",
+              "nativeQueryRef": "Cumplimiento de plazos"
             }
           ]
         }
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "30D"
+                  "Value": "26D"
                 }
               }
             },
@@ -48,8 +48,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#A22736'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Reclamos"
+                        }
+                      },
+                      "Property": "Color cumplimiento"
                     }
                   }
                 }
@@ -94,7 +99,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFF0F0'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -194,7 +199,32 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Meta ≥ 90 % · mes en curso'"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#465F73'"
+                    }
+                  }
                 }
               }
             }
@@ -214,14 +244,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Activos vencidos'"
+                  "Value": "'3 · Cierres en plazo'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "13D"
                 }
               }
             },

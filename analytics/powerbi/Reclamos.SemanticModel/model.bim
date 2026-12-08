@@ -189,6 +189,154 @@
           {
             "name": "Cumplimiento de plazos",
             "expression": "IF(ISBLANK([Proporción en plazo]), \"Sin datos\", FORMAT([Proporción en plazo], \"0.0%\", \"es-CL\"))"
+          },
+          {
+            "name": "Meta de resolución (días)",
+            "expression": "15",
+            "formatString": "0",
+            "displayFolder": "Metas",
+            "description": "KPI 1: 75 % del plazo de 20 días corridos."
+          },
+          {
+            "name": "Meta de pendientes",
+            "expression": "15 * CALCULATE(DISTINCTCOUNTNOBLANK('Reclamos'[Id responsable]), REMOVEFILTERS('Reclamos'))",
+            "formatString": "0",
+            "displayFolder": "Metas",
+            "description": "KPI 2: 15 casos activos por funcionario con casos."
+          },
+          {
+            "name": "Meta de cumplimiento",
+            "expression": "0.9",
+            "formatString": "0%",
+            "displayFolder": "Metas",
+            "description": "KPI 3: 90 % de cierres en plazo."
+          },
+          {
+            "name": "Meta de por vencer",
+            "expression": "0.1",
+            "formatString": "0%",
+            "displayFolder": "Metas",
+            "description": "KPI 4: como máximo 10 % de los pendientes a 0-3 días del límite."
+          },
+          {
+            "name": "Tope de carga",
+            "expression": "15",
+            "formatString": "0",
+            "displayFolder": "Metas",
+            "description": "KPI 5: casos activos por funcionario."
+          },
+          {
+            "name": "Meta de vencidos",
+            "expression": "0",
+            "formatString": "0",
+            "displayFolder": "Metas",
+            "description": "KPI 6: ningún caso activo vencido."
+          },
+          {
+            "name": "Carga máxima",
+            "expression": "MAXX(FILTER(VALUES('Reclamos'[Id responsable]), NOT ISBLANK('Reclamos'[Id responsable])), [Carga por funcionario])",
+            "formatString": "0"
+          },
+          {
+            "name": "Proporción por vencer",
+            "expression": "DIVIDE([Por vencer], [Pendientes], 0)",
+            "formatString": "0%"
+          },
+          {
+            "name": "Nivel resolución",
+            "expression": "VAR D = [Días de resolución] RETURN IF(ISBLANK(D), BLANK(), IF(D <= [Meta de resolución (días)], 1, IF(D <= 20, 2, 3)))",
+            "formatString": "0",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Nivel pendientes",
+            "expression": "VAR P = [Pendientes] VAR M = [Meta de pendientes] RETURN IF(P <= M, 1, IF(P <= M * 1.25, 2, 3))",
+            "formatString": "0",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Nivel cumplimiento",
+            "expression": "VAR P = [Proporción en plazo] RETURN IF(ISBLANK(P), BLANK(), IF(P >= [Meta de cumplimiento], 1, IF(P >= 0.75, 2, 3)))",
+            "formatString": "0",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Nivel por vencer",
+            "expression": "VAR P = [Proporción por vencer] RETURN IF(P <= [Meta de por vencer], 1, IF(P <= 0.2, 2, 3))",
+            "formatString": "0",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Nivel carga",
+            "expression": "VAR C = [Carga máxima] RETURN IF(ISBLANK(C), BLANK(), IF(C <= [Tope de carga], 1, IF(C <= 20, 2, 3)))",
+            "formatString": "0",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Nivel vencidos",
+            "expression": "VAR V = [Vencidos] RETURN IF(V <= [Meta de vencidos], 1, IF(DIVIDE(V, [Pendientes], 0) <= 0.05, 2, 3))",
+            "formatString": "0",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Color resolución",
+            "expression": "SWITCH([Nivel resolución], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Color pendientes",
+            "expression": "SWITCH([Nivel pendientes], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Color cumplimiento",
+            "expression": "SWITCH([Nivel cumplimiento], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Color por vencer",
+            "expression": "SWITCH([Nivel por vencer], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Color carga",
+            "expression": "SWITCH([Nivel carga], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Color vencidos",
+            "expression": "SWITCH([Nivel vencidos], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "displayFolder": "Semáforo",
+            "isHidden": true
+          },
+          {
+            "name": "Pendientes al cierre del mes",
+            "expression": "VAR Mes = MAX('Periodos'[Mes de cierre])\nVAR Corte = CALCULATE(MAX('Reclamos'[Corte]), REMOVEFILTERS('Reclamos'))\nVAR Inicio = CALCULATE(MIN('Reclamos'[Fecha de ingreso]), REMOVEFILTERS('Reclamos'))\nVAR Fin = MIN(EOMONTH(Mes, 0), Corte)\nRETURN IF(Mes <= Corte && EOMONTH(Mes, 0) >= Inicio, COALESCE(CALCULATE(COUNTROWS('Reclamos'),\n    'Reclamos'[Fecha de ingreso] <= Fin,\n    ISBLANK('Reclamos'[Fecha de cierre]) || 'Reclamos'[Fecha de cierre] > Fin), 0))",
+            "formatString": "0",
+            "displayFolder": "Tendencia"
+          },
+          {
+            "name": "Vencidos al cierre del mes",
+            "expression": "VAR Mes = MAX('Periodos'[Mes de cierre])\nVAR Corte = CALCULATE(MAX('Reclamos'[Corte]), REMOVEFILTERS('Reclamos'))\nVAR Inicio = CALCULATE(MIN('Reclamos'[Fecha de ingreso]), REMOVEFILTERS('Reclamos'))\nVAR Fin = MIN(EOMONTH(Mes, 0), Corte)\nRETURN IF(Mes <= Corte && EOMONTH(Mes, 0) >= Inicio, COALESCE(CALCULATE(COUNTROWS('Reclamos'),\n    'Reclamos'[Fecha de ingreso] <= Fin,\n    ISBLANK('Reclamos'[Fecha de cierre]) || 'Reclamos'[Fecha de cierre] > Fin,\n    'Reclamos'[Fecha límite] < Fin), 0))",
+            "formatString": "0",
+            "displayFolder": "Tendencia"
+          },
+          {
+            "name": "Ingresos del mes",
+            "expression": "VAR Mes = MAX('Periodos'[Mes de cierre])\nVAR Corte = CALCULATE(MAX('Reclamos'[Corte]), REMOVEFILTERS('Reclamos'))\nVAR Inicio = CALCULATE(MIN('Reclamos'[Fecha de ingreso]), REMOVEFILTERS('Reclamos'))\nVAR Fin = MIN(EOMONTH(Mes, 0), Corte)\nRETURN IF(Mes <= Corte && EOMONTH(Mes, 0) >= Inicio, COALESCE(CALCULATE(COUNTROWS('Reclamos'),\n    'Reclamos'[Fecha de ingreso] >= Mes, 'Reclamos'[Fecha de ingreso] <= Fin), 0))",
+            "formatString": "0",
+            "displayFolder": "Tendencia"
           }
         ],
         "partitions": [
@@ -235,6 +383,180 @@
                 "    Columnas"
               ]
             }
+          }
+        ]
+      },
+      {
+        "name": "Metas",
+        "description": "Metas propuestas por el grupo para el prototipo académico; no son metas institucionales.",
+        "columns": [
+          {
+            "type": "calculatedTableColumn",
+            "name": "Orden",
+            "dataType": "int64",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[Orden]",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "type": "calculatedTableColumn",
+            "name": "KPI",
+            "dataType": "string",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[KPI]",
+            "summarizeBy": "none",
+            "sortByColumn": "Orden"
+          },
+          {
+            "type": "calculatedTableColumn",
+            "name": "Meta",
+            "dataType": "string",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[Meta]",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculatedTableColumn",
+            "name": "En alerta",
+            "dataType": "string",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[En alerta]",
+            "summarizeBy": "none"
+          },
+          {
+            "type": "calculatedTableColumn",
+            "name": "Medición",
+            "dataType": "string",
+            "isNameInferred": true,
+            "isDataTypeInferred": true,
+            "sourceColumn": "[Medición]",
+            "summarizeBy": "none"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Metas",
+            "mode": "import",
+            "source": {
+              "type": "calculated",
+              "expression": "DATATABLE(\"Orden\", INTEGER, \"KPI\", STRING, \"Meta\", STRING, \"En alerta\", STRING, \"Medición\", STRING, {\n    {1, \"1 · Tiempo promedio de resolución\", \"≤ 15 días\", \"15 a 20 días\", \"Cierres del mes en curso\"},\n    {2, \"2 · Reclamos pendientes\", \"≤ 15 por funcionario\", \"Hasta 25 % sobre la meta\", \"Al corte\"},\n    {3, \"3 · Cumplimiento de plazos\", \"≥ 90 %\", \"75 % a 90 %\", \"Cierres del mes en curso\"},\n    {4, \"4 · Por vencer (0 a 3 días)\", \"≤ 10 % de los pendientes\", \"10 % a 20 %\", \"Al corte\"},\n    {5, \"5 · Carga por funcionario\", \"≤ 15 casos activos\", \"16 a 20 casos\", \"Al corte\"},\n    {6, \"6 · Vencidos\", \"0 casos\", \"Hasta 5 % de los pendientes\", \"Al corte\"}\n})"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Valor actual",
+            "expression": "SWITCH(SELECTEDVALUE('Metas'[Orden]),\n    1, [Resolución promedio],\n    2, FORMAT([Pendientes], \"0\") & \" (meta \" & FORMAT([Meta de pendientes], \"0\") & \")\",\n    3, [Cumplimiento de plazos],\n    4, FORMAT([Por vencer], \"0\") & \" (\" & FORMAT([Proporción por vencer], \"0%\", \"es-CL\") & \")\",\n    5, FORMAT([Carga máxima], \"0\") & \" el más cargado · \" & FORMAT([Sin asignar], \"0\") & \" sin asignar\",\n    6, FORMAT([Vencidos], \"0\") & \" (\" & FORMAT(DIVIDE([Vencidos], [Pendientes], 0), \"0%\", \"es-CL\") & \")\")"
+          },
+          {
+            "name": "Nivel del KPI",
+            "expression": "SWITCH(SELECTEDVALUE('Metas'[Orden]), 1, [Nivel resolución], 2, [Nivel pendientes], 3, [Nivel cumplimiento], 4, [Nivel por vencer], 5, [Nivel carga], 6, [Nivel vencidos])",
+            "formatString": "0",
+            "isHidden": true
+          },
+          {
+            "name": "Estado",
+            "expression": "SWITCH([Nivel del KPI], 1, \"● Cumple\", 2, \"● En alerta\", 3, \"● No cumple\", \"Sin datos\")"
+          },
+          {
+            "name": "Color del estado",
+            "expression": "SWITCH([Nivel del KPI], 1, \"#1F7A45\", 2, \"#9A5B00\", 3, \"#A22736\", \"#597799\")",
+            "isHidden": true
+          }
+        ]
+      },
+      {
+        "name": "Histórico 2011",
+        "description": "Reclamos SERNAC 2011 de la Región de Coquimbo (datos abiertos). Solo contexto: no entra en los KPI operativos.",
+        "columns": [
+          {
+            "name": "Id",
+            "dataType": "int64",
+            "sourceColumn": "id_reclamo",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Comuna",
+            "dataType": "string",
+            "sourceColumn": "comuna",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Mercado",
+            "dataType": "string",
+            "sourceColumn": "mercado_portal",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Motivo legal",
+            "dataType": "string",
+            "sourceColumn": "motivo_legal",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Resultado",
+            "dataType": "string",
+            "sourceColumn": "resultado",
+            "summarizeBy": "none"
+          },
+          {
+            "name": "Acogido",
+            "dataType": "boolean",
+            "sourceColumn": "acogido",
+            "summarizeBy": "none",
+            "isHidden": true
+          },
+          {
+            "name": "Sin respuesta",
+            "dataType": "boolean",
+            "sourceColumn": "sin_respuesta",
+            "summarizeBy": "none",
+            "isHidden": true
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Histórico 2011",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Fuente = PostgreSQL.Database(Servidor, BaseDatos),",
+                "    Vista = Fuente{[Schema=\"analitica\", Item=\"reclamos_historicos\"]}[Data],",
+                "    Columnas = Table.SelectColumns(Vista, {\"id_reclamo\", \"comuna\", \"mercado_portal\", \"motivo_legal\", \"resultado\", \"acogido\", \"sin_respuesta\"})",
+                "in",
+                "    Columnas"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Reclamos 2011",
+            "expression": "COUNTROWS('Histórico 2011')",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Proporción acogida",
+            "expression": "DIVIDE(CALCULATE(COUNTROWS('Histórico 2011'), 'Histórico 2011'[Acogido] = TRUE()), COUNTROWS('Histórico 2011'))",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Proporción sin respuesta",
+            "expression": "DIVIDE(CALCULATE(COUNTROWS('Histórico 2011'), 'Histórico 2011'[Sin respuesta] = TRUE()), COUNTROWS('Histórico 2011'))",
+            "formatString": "0.0%"
+          },
+          {
+            "name": "Participación del mercado",
+            "expression": "DIVIDE([Reclamos 2011], CALCULATE([Reclamos 2011], REMOVEFILTERS('Histórico 2011'[Mercado])))",
+            "formatString": "0.0%"
           }
         ]
       }

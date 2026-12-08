@@ -1,82 +1,107 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
-  "name": "8f7d0102c35bf4a3e003",
+  "name": "30b7ff10f0a775c69615",
   "position": {
-    "x": 343,
+    "x": 36,
     "y": 124,
-    "width": 287,
-    "height": 136,
-    "z": 2100,
-    "tabOrder": 2100
+    "width": 1208,
+    "height": 250,
+    "z": 2000,
+    "tabOrder": 2000
   },
   "visual": {
-    "visualType": "cardVisual",
+    "visualType": "tableEx",
     "query": {
       "queryState": {
-        "Data": {
+        "Values": {
           "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metas"
+                    }
+                  },
+                  "Property": "KPI"
+                }
+              },
+              "queryRef": "Metas.KPI",
+              "nativeQueryRef": "KPI"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metas"
+                    }
+                  },
+                  "Property": "Meta"
+                }
+              },
+              "queryRef": "Metas.Meta",
+              "nativeQueryRef": "Meta"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metas"
+                    }
+                  },
+                  "Property": "En alerta"
+                }
+              },
+              "queryRef": "Metas.En alerta",
+              "nativeQueryRef": "En alerta"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metas"
+                    }
+                  },
+                  "Property": "Medición"
+                }
+              },
+              "queryRef": "Metas.Medición",
+              "nativeQueryRef": "Medición"
+            },
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Reclamos"
+                      "Entity": "Metas"
                     }
                   },
-                  "Property": "Por vencer"
+                  "Property": "Valor actual"
                 }
               },
-              "queryRef": "Reclamos.Por vencer",
-              "nativeQueryRef": "Por vencer"
+              "queryRef": "Metas.Valor actual",
+              "nativeQueryRef": "Valor actual"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Metas"
+                    }
+                  },
+                  "Property": "Estado"
+                }
+              },
+              "queryRef": "Metas.Estado",
+              "nativeQueryRef": "Estado"
             }
           ]
         }
       }
-    },
-    "objects": {
-      "value": [
-        {
-          "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "30D"
-                }
-              }
-            },
-            "fontColor": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#835019'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "id": "default"
-          }
-        }
-      ],
-      "label": [
-        {
-          "properties": {
-            "show": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
-                }
-              }
-            }
-          },
-          "selector": {
-            "id": "default"
-          }
-        }
-      ]
     },
     "visualContainerObjects": {
       "background": [
@@ -94,7 +119,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#FFF6E6'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -147,28 +172,28 @@
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "8D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "8D"
                 }
               }
             },
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "8D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "8D"
                 }
               }
             }
@@ -181,7 +206,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             }
@@ -214,7 +239,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Por vencer en 0–3 días'"
+                  "Value": "'KPI frente a las metas propuestas'"
                 }
               }
             },
@@ -236,6 +261,40 @@
                 }
               }
             }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Metas"
+                        }
+                      },
+                      "Property": "Color del estado"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "Metas.Estado"
           }
         }
       ]

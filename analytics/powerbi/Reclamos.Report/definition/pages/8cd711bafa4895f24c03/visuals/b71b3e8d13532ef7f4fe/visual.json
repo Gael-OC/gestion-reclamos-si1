@@ -1,50 +1,97 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.9.0/schema.json",
-  "name": "8f7d0102c35bf4a3e005",
+  "name": "b71b3e8d13532ef7f4fe",
   "position": {
-    "x": 957,
-    "y": 124,
-    "width": 287,
-    "height": 136,
-    "z": 2300,
-    "tabOrder": 2300
+    "x": 650,
+    "y": 280,
+    "width": 594,
+    "height": 385,
+    "z": 4000,
+    "tabOrder": 4000
   },
   "visual": {
-    "visualType": "cardVisual",
+    "visualType": "clusteredBarChart",
     "query": {
       "queryState": {
-        "Data": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Histórico 2011"
+                    }
+                  },
+                  "Property": "Comuna"
+                }
+              },
+              "queryRef": "Histórico 2011.Comuna",
+              "nativeQueryRef": "Comuna",
+              "active": true
+            }
+          ]
+        },
+        "Y": {
           "projections": [
             {
               "field": {
                 "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Reclamos"
+                      "Entity": "Histórico 2011"
                     }
                   },
-                  "Property": "Sin asignar"
+                  "Property": "Reclamos 2011"
                 }
               },
-              "queryRef": "Reclamos.Sin asignar",
-              "nativeQueryRef": "Sin asignar"
+              "queryRef": "Histórico 2011.Reclamos 2011",
+              "nativeQueryRef": "Reclamos 2011"
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Histórico 2011"
+                    }
+                  },
+                  "Property": "Proporción acogida"
+                }
+              },
+              "queryRef": "Histórico 2011.Proporción acogida",
+              "nativeQueryRef": "Proporción acogida"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Histórico 2011"
+                  }
+                },
+                "Property": "Reclamos 2011"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
       }
     },
     "objects": {
-      "value": [
+      "dataPoint": [
         {
           "properties": {
-            "fontSize": {
-              "expr": {
-                "Literal": {
-                  "Value": "30D"
-                }
-              }
-            },
-            "fontColor": {
+            "defaultColor": {
               "solid": {
                 "color": {
                   "expr": {
@@ -55,25 +102,84 @@
                 }
               }
             }
-          },
-          "selector": {
-            "id": "default"
           }
         }
       ],
-      "label": [
+      "categoryAxis": [
         {
           "properties": {
-            "show": {
+            "showAxisTitle": {
               "expr": {
                 "Literal": {
                   "Value": "false"
                 }
               }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
             }
-          },
-          "selector": {
-            "id": "default"
+          }
+        }
+      ],
+      "valueAxis": [
+        {
+          "properties": {
+            "showAxisTitle": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "11D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#14283C'"
+                    }
+                  }
+                }
+              }
+            },
+            "labelDisplayUnits": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
           }
         }
       ]
@@ -94,7 +200,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#EAF7F6'"
+                      "Value": "'#FFFFFF'"
                     }
                   }
                 }
@@ -147,28 +253,28 @@
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "14D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "14D"
                 }
               }
             },
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "14D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "14D"
                 }
               }
             }
@@ -181,7 +287,7 @@
             "show": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "true"
                 }
               }
             }
@@ -214,7 +320,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Pendientes sin asignar'"
+                  "Value": "'Reclamos por comuna'"
                 }
               }
             },
