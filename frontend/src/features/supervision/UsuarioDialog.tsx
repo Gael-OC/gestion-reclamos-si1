@@ -23,7 +23,6 @@ type UsuarioDialogProps = {
 const PERFILES: { value: RolInterno; label: string }[] = [
   { value: 'funcionario', label: 'Funcionario' },
   { value: 'supervisor', label: 'Supervisor' },
-  { value: 'administrador', label: 'Administrador' },
 ]
 
 /**

@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
-from utilidades import ADMIN, CONTRASENA_PRUEBA, FUNCIONARIO_1, SUPERVISOR, PruebaAPI
+from utilidades import CONTRASENA_PRUEBA, FUNCIONARIO_1, SUPERVISOR, PruebaAPI
 
 from app.core.config import Settings
 from app.main import create_app
@@ -68,13 +68,15 @@ class AuthTest(PruebaAPI):
                 "rol": "funcionario",
                 "contrasena": CONTRASENA_PRUEBA,
             },
-            headers=self.token(ADMIN),
+            headers=self.token(SUPERVISOR),
         )
         self.assertEqual(creado.status_code, 201, creado.text)
         encabezados_func = self.token(correo)
         funcionario_id = creado.json()["id"]
         respuesta = self.client.patch(
-            f"/api/v1/usuarios/{funcionario_id}", json={"activo": False}, headers=self.token(ADMIN)
+            f"/api/v1/usuarios/{funcionario_id}",
+            json={"activo": False},
+            headers=self.token(SUPERVISOR),
         )
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(
@@ -90,21 +92,28 @@ class UsuariosTest(PruebaAPI):
         "contrasena": "contrasena-segura",
     }
 
-    def test_admin_crea_usuario_que_puede_iniciar_sesion(self) -> None:
-        respuesta = self.client.post("/api/v1/usuarios", json=self.NUEVO, headers=self.token(ADMIN))
+    def test_supervisor_crea_usuario_que_puede_iniciar_sesion(self) -> None:
+        respuesta = self.client.post(
+            "/api/v1/usuarios", json=self.NUEVO, headers=self.token(SUPERVISOR)
+        )
         self.assertEqual(respuesta.status_code, 201, respuesta.text)
         self.token("nueva@reclamos.test", "contrasena-segura")
 
     def test_correo_duplicado(self) -> None:
         datos = {**self.NUEVO, "correo": SUPERVISOR}
-        respuesta = self.client.post("/api/v1/usuarios", json=datos, headers=self.token(ADMIN))
+        respuesta = self.client.post("/api/v1/usuarios", json=datos, headers=self.token(SUPERVISOR))
         self.assertEqual(respuesta.status_code, 409)
 
-    def test_solo_admin_crea_usuarios(self) -> None:
+    def test_solo_supervisor_crea_usuarios(self) -> None:
         respuesta = self.client.post(
-            "/api/v1/usuarios", json=self.NUEVO, headers=self.token(SUPERVISOR)
+            "/api/v1/usuarios", json=self.NUEVO, headers=self.token(FUNCIONARIO_1)
         )
         self.assertEqual(respuesta.status_code, 403)
+
+    def test_no_existe_perfil_administrador(self) -> None:
+        datos = {**self.NUEVO, "rol": "administrador"}
+        respuesta = self.client.post("/api/v1/usuarios", json=datos, headers=self.token(SUPERVISOR))
+        self.assertEqual(respuesta.status_code, 422)
 
     def test_supervisor_lista_funcionarios_asignables(self) -> None:
         respuesta = self.client.get(
@@ -117,16 +126,16 @@ class UsuariosTest(PruebaAPI):
             403,
         )
 
-    def test_admin_no_se_desactiva_a_si_mismo(self) -> None:
-        admin_id = self.usuario_id(ADMIN)
+    def test_supervisor_no_se_desactiva_a_si_mismo(self) -> None:
+        propio_id = self.usuario_id(SUPERVISOR)
         respuesta = self.client.patch(
-            f"/api/v1/usuarios/{admin_id}", json={"activo": False}, headers=self.token(ADMIN)
+            f"/api/v1/usuarios/{propio_id}", json={"activo": False}, headers=self.token(SUPERVISOR)
         )
         self.assertEqual(respuesta.status_code, 422)
 
     def test_funcionario_con_casos_activos_debe_reasignarlos(self) -> None:
         funcionario_id = self.usuario_id(FUNCIONARIO_1)
-        encabezados = self.token(ADMIN)
+        encabezados = self.token(SUPERVISOR)
         for cambio in ({"activo": False}, {"rol": "supervisor"}):
             respuesta = self.client.patch(
                 f"/api/v1/usuarios/{funcionario_id}", json=cambio, headers=encabezados

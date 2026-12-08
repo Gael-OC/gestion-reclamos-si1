@@ -24,11 +24,6 @@ import { UsuarioDialog } from '@/features/supervision/UsuarioDialog'
 import type { UsuarioApi } from '@/services/contratos'
 import { cn } from '@/lib/cn'
 
-const ETIQUETA = {
-  administrador: 'Administración',
-  supervisor: 'Supervisión',
-} as const
-
 /**
  * Gestión de usuarios (requisito del enunciado): altas, edición de perfil y
  * acceso activo de las cuentas internas, contra `GET/POST/PATCH /usuarios`.
@@ -58,8 +53,7 @@ export function UsuariosPage() {
     .filter((u) => u.rol !== 'cliente')
     .sort(
       (a, b) =>
-        ['administrador', 'supervisor', 'funcionario'].indexOf(a.rol) -
-          ['administrador', 'supervisor', 'funcionario'].indexOf(b.rol) ||
+        Number(a.rol === 'funcionario') - Number(b.rol === 'funcionario') ||
         a.nombre.localeCompare(b.nombre, 'es-CL'),
     )
   const CONSUMIDORES = todos.length - usuarios.length
@@ -211,7 +205,7 @@ export function UsuariosPage() {
                 >
                   {usuario.rol === 'funcionario'
                     ? `Funcionario · ${casosActivos.get(String(usuario.id)) ?? 0} casos activos`
-                    : ETIQUETA[usuario.rol as keyof typeof ETIQUETA]}
+                    : 'Supervisión'}
                 </span>
                 <span className="mt-1 flex items-center gap-2">
                   <Switch
@@ -247,7 +241,7 @@ export function UsuariosPage() {
                 </span>
                 <span className="font-medium">Agregar persona</span>
                 <span className="text-caption text-ink-muted">
-                  Funcionario, supervisor o administrador
+                  Funcionario o supervisor
                 </span>
               </button>
             </li>

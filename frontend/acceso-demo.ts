@@ -5,7 +5,6 @@ const cuentas = new Map([
   ['cliente', 'cliente@demo.local'],
   ['supervisor', 'supervisor@demo.local'],
   ['funcionario', 'funcionario@demo.local'],
-  ['administrador', 'admin@demo.local'],
 ])
 
 export function accesoDemo(): Plugin {

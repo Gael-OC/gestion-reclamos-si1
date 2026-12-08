@@ -129,17 +129,11 @@ export function AppRouter() {
 
                 <Route
                   element={
-                    <RequireRole
-                      roles={['administrador', 'supervisor', 'funcionario']}
-                    />
+                    <RequireRole roles={['supervisor', 'funcionario']} />
                   }
                 >
                   <Route element={<AppLayout />}>
-                    <Route
-                      element={
-                        <RequireRole roles={['administrador', 'supervisor']} />
-                      }
-                    >
+                    <Route element={<RequireRole roles={['supervisor']} />}>
                       <Route path="/supervisor" element={<InicioPage />} />
                       <Route
                         path="/supervisor/bandeja"
@@ -153,8 +147,6 @@ export function AppRouter() {
                         path="/reclamos/:reclamoId"
                         element={<ReclamoDetallePage />}
                       />
-                    </Route>
-                    <Route element={<RequireRole roles={['administrador']} />}>
                       <Route
                         path="/supervisor/usuarios"
                         element={<UsuariosPage />}

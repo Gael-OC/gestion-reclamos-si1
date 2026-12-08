@@ -4,7 +4,6 @@ from enum import StrEnum
 class Rol(StrEnum):
     """Roles de usuario (propuesta pendiente de confirmar por el equipo)."""
 
-    ADMINISTRADOR = "administrador"
     SUPERVISOR = "supervisor"
     FUNCIONARIO = "funcionario"
     CLIENTE = "cliente"

@@ -1,6 +1,6 @@
 import { INICIO } from '@/features/perfiles/perfiles'
 
-export type Rol = 'cliente' | 'administrador' | 'supervisor' | 'funcionario'
+export type Rol = 'cliente' | 'supervisor' | 'funcionario'
 
 export type Usuario = {
   /** Identificador de la API como texto. */
@@ -13,17 +13,13 @@ export type Usuario = {
 }
 
 export const ROLES: Record<Rol, { nombre: string; descripcion: string }> = {
-  administrador: {
-    nombre: 'Administrador',
-    descripcion: 'Gestiona los reclamos y al equipo',
-  },
   cliente: {
     nombre: 'Consumidor',
     descripcion: 'Ingresa y consulta sus reclamos',
   },
   supervisor: {
     nombre: 'Supervisor',
-    descripcion: 'Supervisa los casos y al equipo',
+    descripcion: 'Supervisa los casos y administra las cuentas',
   },
   funcionario: {
     nombre: 'Funcionario',

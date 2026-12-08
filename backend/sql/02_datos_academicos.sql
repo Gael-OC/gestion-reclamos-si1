@@ -39,8 +39,7 @@ WHERE NOT EXISTS (
 );
 
 WITH accesos(correo_anterior, correo, rol) AS (
-    VALUES ('admin@reclamos.test', 'admin@demo.local', 'administrador'),
-           ('supervisor@reclamos.test', 'supervisor@demo.local', 'supervisor'),
+    VALUES ('supervisor@reclamos.test', 'supervisor@demo.local', 'supervisor'),
            ('funcionario1@reclamos.test', 'funcionario@demo.local', 'funcionario'),
            ('consumidor1@reclamos.test', 'cliente@demo.local', 'cliente')
 ), cuentas_actualizadas AS (
@@ -55,8 +54,7 @@ WHERE r.folio_anterior IS NOT NULL AND r.id_consumidor = c.id_usuario
   AND r.consumidor_correo = c.correo_anterior;
 
 WITH cuentas(nombre, correo, rol) AS (
-    VALUES ('Administración académica', 'admin@demo.local', 'administrador'),
-           ('Supervisión académica', 'supervisor@demo.local', 'supervisor')
+    VALUES ('Supervisión académica', 'supervisor@demo.local', 'supervisor')
     UNION ALL
     SELECT 'Funcionario académico ' || n,
            CASE n WHEN 1 THEN 'funcionario@demo.local' ELSE 'funcionario' || n || '@reclamos.test' END,
@@ -78,8 +76,8 @@ ON CONFLICT (correo) DO NOTHING;
 \getenv rotar_clave_demo SI1_ROTAR_CLAVE_DEMO
 \if :rotar_clave_demo
     WITH accesos(correo, rol) AS (
-        VALUES ('admin@demo.local', 'administrador'), ('supervisor@demo.local', 'supervisor'),
-               ('funcionario@demo.local', 'funcionario'), ('cliente@demo.local', 'cliente')
+        VALUES ('supervisor@demo.local', 'supervisor'), ('funcionario@demo.local', 'funcionario'),
+               ('cliente@demo.local', 'cliente')
     )
     UPDATE usuario u SET contrasena_hash = :'hash_demo'
     FROM accesos a JOIN perfil p ON p.nombre = a.rol

@@ -57,8 +57,8 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
   publica el mensaje y registra la fecha y el evento en una transacción. El
   portal elimina responsables y autores internos de la respuesta y consume
   solamente los eventos marcados como comunicables.
-- La gestión de accesos pertenece al administrador. Quien tiene casos activos
-  debe reasignarlos antes de que el administrador cambie su perfil o lo
+- La gestión de accesos pertenece al supervisor. Quien tiene casos activos
+  debe reasignarlos antes de que el supervisor cambie su perfil o lo
   desactive. El SQL de la defensa y la carga breve de prueba sirven a
   propósitos distintos. La carga de defensa es repetible y agrega 120 casos
   sintéticos del portal.
@@ -95,8 +95,9 @@ flowchart LR
 
 - **Autenticación:** JWT firmado con HS256 (PyJWT) y enviado como
   `Authorization: Bearer`. La clave se configura fuera de Git o se genera
-  al iniciar el proceso. Las contraseñas se almacenan con scrypt. Los roles
-  propuestos son administrador, supervisor y funcionario.
+  al iniciar el proceso. Las contraseñas se almacenan con scrypt. Los perfiles
+  son consumidor, supervisor y funcionario; el supervisor también administra las
+  cuentas internas (el BPMN no distingue un rol administrador).
 - **Datos intercambiables:** los servicios dependen de `repositories/base.py`.
   `ALMACENAMIENTO` selecciona los repositorios en memoria o PostgreSQL
   en `api/deps.py`. En SQL, autenticación, operación e historial comparten
@@ -142,7 +143,7 @@ retira la interfaz alternativa de tablas que usaba el modo conectado.
   la interfaz cierra la sesión ante un 401.
 - `features/datos/ReclamosProvider` carga los reclamos que la sesión puede ver
   (`GET /reclamos`, páginas de 100), los conteos al corte
-  (`GET /plazos/resumen`) y, para supervisión y administración, los
+  (`GET /plazos/resumen`) y, para supervisión, los
   funcionarios activos. Las vistas leen de ahí y `features/datos/mapeo.ts`
   traduce nombres y fechas, sin recalcular reglas: estado, plazo y situación
   vienen del backend. Los reclamos históricos se excluyen del panel operativo.
@@ -242,9 +243,8 @@ vistas por perfil y portal de demostración de etapas anteriores.
   | Informar resultado y cerrar           | fecha de cierre y estado cerrado           | 1, 3          |
 
 - **Rutas.** `/portal/*` (consumidor), `/supervisor`, `/supervisor/bandeja`,
-  `/supervisor/equipo`, `/reclamos` y `/reclamos/:folio` (supervisión y
-  administración), `/supervisor/usuarios` (solo administración) y
-  `/funcionario/*`. El README resume cada vista.
+  `/supervisor/equipo`, `/supervisor/usuarios`, `/reclamos` y
+  `/reclamos/:folio` (supervisión) y `/funcionario/*`. El README resume cada vista.
 - **Código.** `pages/` tiene una página por ruta; `features/` agrupa lo propio
   de cada función (`datos`, `supervision`, `funcionario`, `cliente`,
   `reclamos`) y `components/` lo reutilizable. `features/funcionario/pasos.ts`

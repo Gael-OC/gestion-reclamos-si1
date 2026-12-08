@@ -32,7 +32,6 @@ Para cargar estos usuarios, define `CARGAR_DATOS_DEMO=true` y
 
 | Correo                       | Rol           |
 | ---------------------------- | ------------- |
-| `admin@reclamos.test`        | administrador |
 | `supervisor@reclamos.test`   | supervisor    |
 | `funcionario1@reclamos.test` | funcionario   |
 | `funcionario2@reclamos.test` | funcionario   |
@@ -69,12 +68,12 @@ cuando la tabla de usuarios está vacía y se conservan entre reinicios.
 | GET    | `/plazos/resumen`            | todos\*        | Conteos a la fecha de corte                                 |
 
 \* El funcionario solo ve los reclamos asignados a él o registrados por él; los
-demás responden 404. "Gestor" = administrador o supervisor; "asig." = el
+demás responden 404. "Gestor" = supervisor; "asig." = el
 funcionario asignado al reclamo.
 
 El consumidor consulta sus propios casos con los mismos GET de reclamos. Su
 historial incluye únicamente eventos comunicables, sin identidad del equipo
-interno. Las operaciones de administración pertenecen al administrador.
+interno. La gestión de cuentas internas pertenece al supervisor.
 
 ### Portal y gestiones
 
@@ -153,7 +152,7 @@ stateDiagram-v2
     anulado --> [*]
 ```
 
-- Cualquier estado activo puede pasar a `anulado` (solo administrador o supervisor).
+- Cualquier estado activo puede pasar a `anulado` (solo supervisor).
 - `asignado` solo se alcanza con `POST /reclamos/{id}/asignacion`. Reasignar no
   cambia el estado.
 - `en_gestion`, `esperando_empresa` y `cerrado` exigen funcionario asignado.

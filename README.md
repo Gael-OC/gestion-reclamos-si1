@@ -110,22 +110,22 @@ activan con `VITE_PERFILES_DEMO=true`; el paso a paso está en
 
 #### Rutas por perfil
 
-| Perfil        | Ruta                            | Vista                                                  |
-| ------------- | ------------------------------- | ------------------------------------------------------ |
-| Todos         | `/login`, `/registro`           | Acceso y creación de cuenta de consumidor              |
-| Consumidor    | `/portal`                       | Dónde están sus reclamos y solicitudes pendientes      |
-| Consumidor    | `/portal/reclamos/nuevo`        | Registrar un reclamo (folio y fecha límite de la API)  |
-| Consumidor    | `/portal/reclamos/:folio`       | Seguimiento, resultado y aporte de antecedentes        |
-| Supervisión   | `/supervisor`                   | Pendientes, plazos en riesgo y tareas del día          |
-| Supervisión   | `/supervisor/bandeja`           | Revisar ingresos: asignar, pedir antecedentes o anular |
-| Supervisión   | `/supervisor/equipo`            | Carga por funcionario y reasignación                   |
-| Supervisión   | `/reclamos`, `/reclamos/:folio` | Listado con filtros y ficha con historial              |
-| Administrador | `/supervisor/usuarios`          | Altas, perfiles y acceso de cuentas internas           |
-| Funcionario   | `/funcionario`                  | Mis casos por plazo, con el paso que sigue             |
-| Funcionario   | `/funcionario/casos/:folio`     | Gestión guiada: analizar, pedir a la empresa, cerrar   |
-| Funcionario   | `/funcionario/cerrados`         | Registro de sus cierres, caso por caso                 |
+| Perfil      | Ruta                            | Vista                                                  |
+| ----------- | ------------------------------- | ------------------------------------------------------ |
+| Todos       | `/login`, `/registro`           | Acceso y creación de cuenta de consumidor              |
+| Consumidor  | `/portal`                       | Dónde están sus reclamos y solicitudes pendientes      |
+| Consumidor  | `/portal/reclamos/nuevo`        | Registrar un reclamo (folio y fecha límite de la API)  |
+| Consumidor  | `/portal/reclamos/:folio`       | Seguimiento, resultado y aporte de antecedentes        |
+| Supervisión | `/supervisor`                   | Pendientes, plazos en riesgo y tareas del día          |
+| Supervisión | `/supervisor/bandeja`           | Revisar ingresos: asignar, pedir antecedentes o anular |
+| Supervisión | `/supervisor/equipo`            | Carga por funcionario y reasignación                   |
+| Supervisión | `/reclamos`, `/reclamos/:folio` | Listado con filtros y ficha con historial              |
+| Supervisión | `/supervisor/usuarios`          | Altas, perfiles y acceso de cuentas internas           |
+| Funcionario | `/funcionario`                  | Mis casos por plazo, con el paso que sigue             |
+| Funcionario | `/funcionario/casos/:folio`     | Gestión guiada: analizar, pedir a la empresa, cerrar   |
+| Funcionario | `/funcionario/cerrados`         | Registro de sus cierres, caso por caso                 |
 
-El administrador ve además todo lo de supervisión. La web es el sistema
+El supervisor también administra las cuentas internas. La web es el sistema
 transaccional: registra las actividades del proceso y muestra solo lo necesario
 para actuar sobre cada caso. Los seis KPI se calculan en
 [el informe de Power BI](analytics/README.md) a partir de esos registros.

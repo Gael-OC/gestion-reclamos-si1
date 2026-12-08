@@ -14,7 +14,6 @@ import type { Rol } from '@/features/auth/model'
 export type Perfil = 'supervisor' | 'funcionario'
 
 export const INICIO: Record<Rol, string> = {
-  administrador: '/supervisor',
   supervisor: '/supervisor',
   funcionario: '/funcionario',
   cliente: '/portal',
@@ -25,15 +24,12 @@ const SUPERVISION: NavItem[] = [
   { to: '/supervisor/bandeja', label: 'Bandeja', icon: Inbox },
   { to: '/reclamos', label: 'Reclamos', icon: FileSearch },
   { to: '/supervisor/equipo', label: 'Equipo', icon: Users },
+  { to: '/supervisor/usuarios', label: 'Usuarios', icon: UserPlus },
 ]
 
 /** Opciones de cada perfil interno (diagrama modular del Entregable 2). */
 export const NAV: Record<Exclude<Rol, 'cliente'>, NavItem[]> = {
   supervisor: SUPERVISION,
-  administrador: [
-    ...SUPERVISION,
-    { to: '/supervisor/usuarios', label: 'Usuarios', icon: UserPlus },
-  ],
   funcionario: [
     {
       to: '/funcionario',

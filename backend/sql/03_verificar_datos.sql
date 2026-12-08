@@ -8,7 +8,7 @@ FROM (
     UNION ALL SELECT 'comuna', COUNT(*), 10 FROM comuna
     UNION ALL SELECT 'gestion', COUNT(*), 10 FROM gestion
     UNION ALL SELECT 'antecedente', COUNT(*), 10 FROM antecedente
-    UNION ALL SELECT 'perfil', COUNT(*), 4 FROM perfil
+    UNION ALL SELECT 'perfil', COUNT(*), 3 FROM perfil
     UNION ALL SELECT 'estado', COUNT(*), 7 FROM estado
 ) AS revision
 ORDER BY tabla;

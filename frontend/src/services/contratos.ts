@@ -1,6 +1,6 @@
 import type { Estado } from '@/features/reclamos/estados'
 
-export type RolInterno = 'administrador' | 'supervisor' | 'funcionario'
+export type RolInterno = 'supervisor' | 'funcionario'
 
 export type UsuarioResumenApi = {
   id: number

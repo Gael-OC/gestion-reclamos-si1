@@ -2633,7 +2633,6 @@
       "Rol": {
         "type": "string",
         "enum": [
-          "administrador",
           "supervisor",
           "funcionario",
           "cliente"

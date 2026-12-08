@@ -13,7 +13,6 @@ const cuentasDemo = [
   { perfil: 'Consumidor', rol: 'cliente' },
   { perfil: 'Supervisor', rol: 'supervisor' },
   { perfil: 'Funcionario', rol: 'funcionario' },
-  { perfil: 'Administrador', rol: 'administrador' },
 ] satisfies { perfil: string; rol: Rol }[]
 
 export function LoginPage() {

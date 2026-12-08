@@ -25,7 +25,6 @@ try {
 
   assert.equal(auth.inicioPorRol('cliente'), '/portal')
   assert.equal(auth.inicioPorRol('supervisor'), '/supervisor')
-  assert.equal(auth.inicioPorRol('administrador'), '/supervisor')
   assert.equal(auth.inicioPorRol('funcionario'), '/funcionario')
   assert.ok(auth.emailValido('persona@correo.cl'))
   assert.ok(!auth.emailValido('persona@correo'))

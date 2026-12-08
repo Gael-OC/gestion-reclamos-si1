@@ -84,8 +84,8 @@ una segunda ejecución conserva los folios existentes. Perfil
 los informes tiene una procedencia distinta de esta muestra.
 
 Arranca FastAPI en el puerto 8000 y Vite según el README.
-Las cuentas `admin@demo.local`, `supervisor@demo.local`, `funcionario@demo.local`
-y `cliente@demo.local` comparten una contraseña de demostración. Consúltala
+Las cuentas `supervisor@demo.local`, `funcionario@demo.local` y
+`cliente@demo.local` comparten una contraseña de demostración. Consúltala
 en la configuración local o pídela al encargado. Para cambiarla de forma
 intencional, vuelve a cargar con el nuevo `SI1_HASH_DEMO` y la variable
 `SI1_ROTAR_CLAVE_DEMO=true`. Los accesos de PostgreSQL son independientes.

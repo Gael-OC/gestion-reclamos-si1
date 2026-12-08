@@ -10,7 +10,8 @@ La dispersión de antecedentes, fechas y responsables dificulta conocer qué
 reclamos necesitan atención y qué ocurrió durante su gestión. El prototipo
 centraliza esos datos en un expediente con folio. El consumidor ingresa y
 consulta sus casos. El supervisor revisa y asigna. El funcionario registra la
-gestión y comunica el resultado. El administrador gestiona cuentas internas.
+gestión y comunica el resultado. El supervisor también gestiona las
+cuentas internas.
 La empresa participa por canales externos.
 
 ## Organización y entorno del caso
@@ -18,8 +19,8 @@ La empresa participa por canales externos.
 El caso modela una unidad regional ficticia que recibe y tramita reclamos de
 consumo. Su propósito es dar seguimiento a los casos y comunicar su resultado
 al consumidor. Supervisión distribuye el trabajo y revisa las alertas. El
-funcionario gestiona los casos asignados. Administración mantiene los accesos
-internos.
+funcionario gestiona los casos asignados. Supervisión mantiene también los
+accesos internos.
 
 Los reclamos pueden referirse a empresas de rubros como comercio, servicios
 básicos, telecomunicaciones y servicios financieros. El escenario permite

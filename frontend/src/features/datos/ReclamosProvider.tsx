@@ -48,8 +48,7 @@ export function ReclamosProvider({ children }: { children: ReactNode }) {
     if (!usuario) return
     const turno = ++vigente.current
     try {
-      const interno =
-        usuario.rol === 'supervisor' || usuario.rol === 'administrador'
+      const interno = usuario.rol === 'supervisor'
       // Listado, conteos y equipo en paralelo: cada consulta va hasta RDS.
       const [primera, resumen, funcionarios] = await Promise.all([
         solicitar<PaginaReclamosApi>('/reclamos?por_pagina=100&pagina=1'),

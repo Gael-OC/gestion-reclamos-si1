@@ -90,5 +90,4 @@ def requiere_roles(*roles: Rol) -> Callable[[Usuario], Usuario]:
     return verificar
 
 
-Gestor = Annotated[Usuario, Depends(requiere_roles(Rol.ADMINISTRADOR, Rol.SUPERVISOR))]
-Administrador = Annotated[Usuario, Depends(requiere_roles(Rol.ADMINISTRADOR))]
+Gestor = Annotated[Usuario, Depends(requiere_roles(Rol.SUPERVISOR))]

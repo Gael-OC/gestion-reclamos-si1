@@ -20,7 +20,7 @@ class PortalTest(PruebaAPI):
                 "nombre": "Usuario ficticio",
                 "correo": correo,
                 "contrasena": "clave-demo-segura",
-                "rol": "administrador",
+                "rol": "supervisor",
             },
         )
         self.assertEqual(r.status_code, 201, r.text)
