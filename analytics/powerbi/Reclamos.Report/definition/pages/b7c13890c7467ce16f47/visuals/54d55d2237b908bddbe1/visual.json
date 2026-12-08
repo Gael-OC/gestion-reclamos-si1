@@ -23,11 +23,11 @@
                       "Entity": "Reclamos"
                     }
                   },
-                  "Property": "Por vencer"
+                  "Property": "Tarjeta por vencer"
                 }
               },
-              "queryRef": "Reclamos.Por vencer",
-              "nativeQueryRef": "Por vencer"
+              "queryRef": "Reclamos.Tarjeta por vencer",
+              "nativeQueryRef": "Tarjeta por vencer"
             }
           ]
         }
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26D"
+                  "Value": "24D"
                 }
               }
             },
@@ -152,28 +152,28 @@
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             },
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             }
@@ -205,8 +205,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Meta ≤ 10 % de pendientes'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Reclamos"
+                    }
+                  },
+                  "Property": "Meta y estado por vencer"
                 }
               }
             },
@@ -221,8 +226,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#465F73'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Reclamos"
+                        }
+                      },
+                      "Property": "Color por vencer"
                     }
                   }
                 }
@@ -244,14 +254,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'4 · Por vencer (0–3 días)'"
+                  "Value": "'4 · Por vencer (0–3 d)'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13D"
+                  "Value": "12D"
                 }
               }
             },

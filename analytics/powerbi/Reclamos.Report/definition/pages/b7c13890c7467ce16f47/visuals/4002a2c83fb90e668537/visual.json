@@ -23,11 +23,11 @@
                       "Entity": "Reclamos"
                     }
                   },
-                  "Property": "Resolución promedio"
+                  "Property": "Tarjeta resolución"
                 }
               },
-              "queryRef": "Reclamos.Resolución promedio",
-              "nativeQueryRef": "Resolución promedio"
+              "queryRef": "Reclamos.Tarjeta resolución",
+              "nativeQueryRef": "Tarjeta resolución"
             }
           ]
         }
@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "26D"
+                  "Value": "24D"
                 }
               }
             },
@@ -152,28 +152,28 @@
             "left": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             },
             "right": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             },
             "top": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             },
             "bottom": {
               "expr": {
                 "Literal": {
-                  "Value": "7D"
+                  "Value": "10D"
                 }
               }
             }
@@ -205,8 +205,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Meta ≤ 15 días · mes en curso'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Reclamos"
+                    }
+                  },
+                  "Property": "Meta y estado resolución"
                 }
               }
             },
@@ -221,8 +226,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#465F73'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Reclamos"
+                        }
+                      },
+                      "Property": "Color resolución"
                     }
                   }
                 }
@@ -244,14 +254,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'1 · Resolución promedio'"
+                  "Value": "'1 · Resolución del mes'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "13D"
+                  "Value": "12D"
                 }
               }
             },

@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Verde cumple, ámbar en alerta y rojo no cumple. Las metas son una propuesta del grupo, no metas institucionales. Muestra académica ficticia UCN.",
+                    "value": "Bajo cada valor, la meta y su estado: verde cumple, ámbar en alerta, rojo no cumple. KPI 1 y 3: cierres del mes en curso. Metas del grupo; datos ficticios UCN.",
                     "textStyle": {
                       "fontFamily": "Segoe UI",
                       "fontSize": "13px",

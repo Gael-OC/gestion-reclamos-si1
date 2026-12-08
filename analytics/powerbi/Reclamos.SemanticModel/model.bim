@@ -144,7 +144,7 @@
           },
           {
             "name": "Carga por funcionario",
-            "expression": "CALCULATE(COUNTROWS('Reclamos'), 'Reclamos'[Activo] = TRUE(), NOT ISBLANK('Reclamos'[Id responsable]))",
+            "expression": "CALCULATE(COUNTROWS('Reclamos'), 'Reclamos'[Activo] = TRUE(), KEEPFILTERS(NOT ISBLANK('Reclamos'[Id responsable])))",
             "formatString": "0"
           },
           {
@@ -337,6 +337,78 @@
             "expression": "VAR Mes = MAX('Periodos'[Mes de cierre])\nVAR Corte = CALCULATE(MAX('Reclamos'[Corte]), REMOVEFILTERS('Reclamos'))\nVAR Inicio = CALCULATE(MIN('Reclamos'[Fecha de ingreso]), REMOVEFILTERS('Reclamos'))\nVAR Fin = MIN(EOMONTH(Mes, 0), Corte)\nRETURN IF(Mes <= Corte && EOMONTH(Mes, 0) >= Inicio, COALESCE(CALCULATE(COUNTROWS('Reclamos'),\n    'Reclamos'[Fecha de ingreso] >= Mes, 'Reclamos'[Fecha de ingreso] <= Fin), 0))",
             "formatString": "0",
             "displayFolder": "Tendencia"
+          },
+          {
+            "name": "Tarjeta resolución",
+            "expression": "[Resolución promedio]",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Meta y estado resolución",
+            "expression": "\"Meta ≤ 15 días\" & \" · \" & SWITCH([Nivel resolución], 1, \"Cumple\", 2, \"En alerta\", 3, \"No cumple\", \"Sin datos\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Tarjeta pendientes",
+            "expression": "FORMAT([Pendientes], \"0\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Meta y estado pendientes",
+            "expression": "\"Meta ≤ \" & FORMAT([Meta de pendientes], \"0\") & \" · \" & SWITCH([Nivel pendientes], 1, \"Cumple\", 2, \"En alerta\", 3, \"No cumple\", \"Sin datos\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Tarjeta cumplimiento",
+            "expression": "[Cumplimiento de plazos]",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Meta y estado cumplimiento",
+            "expression": "\"Meta ≥ 90 %\" & \" · \" & SWITCH([Nivel cumplimiento], 1, \"Cumple\", 2, \"En alerta\", 3, \"No cumple\", \"Sin datos\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Tarjeta por vencer",
+            "expression": "FORMAT([Por vencer], \"0\") & \" (\" & FORMAT([Proporción por vencer], \"0%\", \"es-CL\") & \")\"",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Meta y estado por vencer",
+            "expression": "\"Meta ≤ 10 %\" & \" · \" & SWITCH([Nivel por vencer], 1, \"Cumple\", 2, \"En alerta\", 3, \"No cumple\", \"Sin datos\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Tarjeta carga",
+            "expression": "FORMAT([Carga máxima], \"0\") & \" casos\"",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Meta y estado carga",
+            "expression": "\"Tope 15 casos\" & \" · \" & SWITCH([Nivel carga], 1, \"Cumple\", 2, \"En alerta\", 3, \"No cumple\", \"Sin datos\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Tarjeta vencidos",
+            "expression": "FORMAT([Vencidos], \"0\") & \" (\" & FORMAT(DIVIDE([Vencidos], [Pendientes], 0), \"0%\", \"es-CL\") & \")\"",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
+          },
+          {
+            "name": "Meta y estado vencidos",
+            "expression": "\"Meta 0\" & \" · \" & SWITCH([Nivel vencidos], 1, \"Cumple\", 2, \"En alerta\", 3, \"No cumple\", \"Sin datos\")",
+            "displayFolder": "Tarjetas",
+            "isHidden": true
           }
         ],
         "partitions": [

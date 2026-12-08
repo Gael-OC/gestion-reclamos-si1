@@ -10,7 +10,7 @@
     "tabOrder": 3000
   },
   "visual": {
-    "visualType": "lineChart",
+    "visualType": "clusteredColumnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -156,6 +156,13 @@
                   "Value": "11D"
                 }
               }
+            },
+            "axisType": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Categorical'"
+                }
+              }
             }
           }
         }
@@ -214,6 +221,17 @@
               "expr": {
                 "Literal": {
                   "Value": "11D"
+                }
+              }
+            },
+            "color": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#14283C'"
+                    }
+                  }
                 }
               }
             }
@@ -344,7 +362,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'El último punto es la fecha de corte'"
+                  "Value": "'Foto al último día de cada mes; diciembre llega hasta la fecha de corte'"
                 }
               }
             },
