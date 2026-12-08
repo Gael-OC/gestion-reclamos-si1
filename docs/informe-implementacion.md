@@ -130,9 +130,10 @@ cumplimiento del período. Conviene revisar los folios fuera de plazo de ese mes
 para identificar demoras comunes. La comparación debe mostrar el denominador,
 porque un solo cierre cambia mucho un mes con pocos casos. Los meses sin
 cierres se indican como **Sin datos**.
-El alcance de esta entrega comprende la carga sintética y los folios que se
-generan en los ensayos. La fuente histórica de 2011 queda fuera de la carga y de
-los seis indicadores de esta entrega.
+Los seis indicadores usan la carga sintética y los folios que se generan en los
+ensayos. Los 13.622 reclamos 2011 de la Región de Coquimbo se cargan como
+históricos: sin fechas ni empresa, no entran en los KPI y sirven de contexto por
+comuna, mercado, motivo y resultado.
 [Definiciones y contraste](../analytics/README.md)
 
 ## Entrega y verificación en sala

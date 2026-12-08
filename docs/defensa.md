@@ -71,6 +71,7 @@ python -m alembic check
 $env:SI1_HASH_DEMO = python -c "from getpass import getpass; from app.core.seguridad import hashear_contrasena; print(hashear_contrasena(getpass('Contraseña local de las cuentas académicas: ')))"
 psql -h 127.0.0.1 -U reclamos -d reclamos -f sql/02_datos_academicos.sql
 Remove-Item Env:SI1_HASH_DEMO
+psql -h 127.0.0.1 -U reclamos -d reclamos -v archivo="C:\ruta\Reclamos_2011_Data Set.csv" -f sql/07_cargar_historico_2011.sql
 psql -h 127.0.0.1 -U reclamos -d reclamos -f sql/03_verificar_datos.sql
 psql -h 127.0.0.1 -U reclamos -d reclamos -f ../analytics/sql/01_fuente_powerbi.sql
 ```
@@ -80,8 +81,16 @@ Es una vía alternativa para inicializar una base vacía. Elige DDL o Alembic pa
 esa inicialización. El DML inserta 120 reclamos sintéticos vinculados a cuentas
 y catálogos con folios `R-AAAA-NNNNNN`, igual que los reclamos de la app. En
 una segunda ejecución conserva los folios existentes. Perfil
-(4) y Estado (7) son excepciones por catálogo. El histórico de 2011 descrito en
-los informes tiene una procedencia distinta de esta muestra.
+(3) y Estado (7) son excepciones por catálogo.
+
+[07_cargar_historico_2011.sql](../backend/sql/07_cargar_historico_2011.sql) carga
+los 13.622 reclamos 2011 de la Región de Coquimbo del conjunto de datos público
+con origen `historico`. El CSV no trae fechas ni empresa: esas filas no tienen
+folio, la API no las muestra y no entran en los seis KPI. Aportan contexto por
+comuna, mercado, motivo legal y resultado en la vista
+`analitica.reclamos_historicos`. Usan `id_reclamo` desde 1.000.001 para no
+alterar la secuencia de folios del portal. El script se detiene si ya hay
+históricos cargados.
 
 Arranca FastAPI en el puerto 8000 y Vite según el README.
 Las cuentas `supervisor@demo.local`, `funcionario@demo.local` y

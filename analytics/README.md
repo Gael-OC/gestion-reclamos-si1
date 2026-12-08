@@ -55,6 +55,18 @@ actualizar la importación de PostgreSQL.
   el promedio de días y el porcentaje en plazo. Las tendencias permiten comparar
   meses y la tabla muestra los días corridos y el resultado del plazo por folio.
 
+## Histórico 2011 (contexto)
+
+`analitica.reclamos_historicos` expone los 13.622 reclamos 2011 de la Región de
+Coquimbo del conjunto de datos público, cargados con
+[07_cargar_historico_2011.sql](../backend/sql/07_cargar_historico_2011.sql).
+Columnas: comuna, mercado, categoría, producto, motivo legal, detalle del
+motivo, resultado, `mercado_portal` (mercado equivalente del formulario o
+**Otros**), `acogido` y `sin_respuesta`. El CSV no trae fechas ni empresa, por
+lo que estas filas no entran en los seis KPI: sirven para comparar la demanda
+por mercado y comuna y el resultado obtenido en 2011 con lo que registra el
+portal.
+
 ## Reglas y comprobaciones
 
 El informe incluye exclusivamente reclamos académicos ingresados por el portal

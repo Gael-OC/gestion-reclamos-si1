@@ -41,6 +41,34 @@ SELECT GENERATE_SERIES(
 )::date AS mes
 FROM limite;
 
+-- Reclamos 2011 de la Región de Coquimbo (contexto, sin fechas: no entran en los KPI).
+-- mercado_portal agrupa los mercados del conjunto de datos en los del formulario.
+CREATE OR REPLACE VIEW analitica.reclamos_historicos AS
+SELECT r.id_reclamo, co.nombre AS comuna, k.mercado, k.categoria, k.producto,
+       k.motivo AS motivo_legal, r.asunto AS detalle_motivo, r.resultado,
+       CASE upper(k.mercado)
+           WHEN 'FINANCIEROS' THEN 'Mercado financiero'
+           WHEN 'PREVISION' THEN 'Mercado financiero'
+           WHEN 'SERVICIOS BASICOS' THEN 'Servicios básicos'
+           WHEN 'TELECOMUNICACIONES' THEN 'Telecomunicaciones'
+           WHEN 'LOCALES COMERCIALES' THEN 'Retail'
+           WHEN 'RETAIL FERRETERO' THEN 'Retail'
+           WHEN 'COMERCIO DISTANCIA/ ELECTRONICO' THEN 'Retail'
+           WHEN 'TRANSPORTE' THEN 'Transporte'
+           WHEN 'EDUCACION' THEN 'Educación'
+           WHEN 'SEGUROS' THEN 'Seguros'
+           WHEN 'SALUD' THEN 'Salud'
+           WHEN 'INMOBILIARIAS' THEN 'Vivienda'
+           WHEN 'TURISMO, ALIMENTACION E INFORMACION' THEN 'Turismo'
+           ELSE 'Otros'
+       END AS mercado_portal,
+       r.resultado = 'Proveedor acoge' AS acogido,
+       r.resultado = 'Proveedor no responde' AS sin_respuesta
+FROM public.reclamo r
+JOIN public.clasificacion k ON k.id_clasificacion = r.id_clasificacion
+LEFT JOIN public.comuna co ON co.id_comuna = r.id_comuna
+WHERE r.origen = 'historico';
+
 DO $lector$
 BEGIN
     IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'si1_powerbi') THEN
@@ -50,6 +78,7 @@ END
 $lector$;
 
 GRANT USAGE ON SCHEMA analitica TO si1_powerbi;
-GRANT SELECT ON analitica.reclamos_operacionales, analitica.periodos TO si1_powerbi;
+GRANT SELECT ON analitica.reclamos_operacionales, analitica.periodos, analitica.reclamos_historicos
+    TO si1_powerbi;
 
 COMMIT;
