@@ -9,11 +9,9 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { GlassBars } from '@/features/dashboard/GlassBars'
 import { AsignarDialog } from '@/features/supervision/AsignarDialog'
-import {
-  EQUIPO,
-  SIN_ASIGNAR,
-  type Funcionario,
-} from '@/features/supervision/escenario'
+import { useAcciones } from '@/features/datos/acciones'
+import { useReclamos, type Funcionario } from '@/features/datos/context'
+import { mensajeApi } from '@/features/interno/useApiInterna'
 
 type Orden = 'carga' | 'vencidos'
 type Reasignacion = { desde: Funcionario; cantidad: number }
@@ -26,14 +24,29 @@ const iniciales = (nombre: string) =>
 
 /** Equipo y carga (KPI 5), con los vencidos por responsable (KPI 6). */
 export function EquipoPage() {
-  const [equipo, setEquipo] = useState(EQUIPO)
+  const { equipo, sinAsignar: SIN_ASIGNAR, reclamos } = useReclamos()
+  const acciones = useAcciones()
   const [orden, setOrden] = useState<Orden>('carga')
   const [reasignar, setReasignar] = useState<Reasignacion | null>(null)
   const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [fallo, setFallo] = useState('')
+
+  if (equipo.length === 0)
+    return (
+      <div className="flex flex-1 flex-col gap-5">
+        <PageHeading title="Equipo" subtitle="Sin funcionarios activos" />
+        <Glass className="grid flex-1 place-items-center text-center">
+          <p className="text-ink-muted">
+            Cree un funcionario en Usuarios para empezar a asignar reclamos.
+          </p>
+        </Glass>
+      </div>
+    )
 
   const total = equipo.reduce((suma, persona) => suma + persona.activos, 0)
   const promedio = total / equipo.length
-  const max = Math.max(...equipo.map((persona) => persona.activos))
+  const max = Math.max(1, ...equipo.map((persona) => persona.activos))
   const filas = [...equipo].sort((a, b) =>
     orden === 'carga' ? b.activos - a.activos : b.vencidos - a.vencidos,
   )
@@ -43,21 +56,45 @@ export function EquipoPage() {
   const menos = [...equipo].sort((a, b) => a.activos - b.activos)[0]
   const mover = Math.floor((mas.activos - menos.activos) / 2)
 
-  function confirmar(destino: Funcionario, cantidad: number) {
-    if (!reasignar) return
-    setEquipo((prev) =>
-      prev.map((persona) =>
-        persona.id === reasignar.desde.id
-          ? { ...persona, activos: persona.activos - cantidad }
-          : persona.id === destino.id
-            ? { ...persona, activos: persona.activos + cantidad }
-            : persona,
-      ),
-    )
-    setAviso(
-      `Se movieron ${cantidad} casos de ${reasignar.desde.nombre} a ${destino.nombre}. Ambos reciben un aviso.`,
-    )
-    setReasignar(null)
+  // Casos que se pueden mover: activos del funcionario, sin esperar
+  // antecedentes del consumidor (la API no los reasigna en ese estado).
+  const movibles = (persona: Funcionario) =>
+    reclamos
+      .filter(
+        (row) =>
+          row.responsableId === persona.id &&
+          row.diasRestantes !== null &&
+          row.estado !== 'pendiente_antecedentes',
+      )
+      .sort((a, b) => (b.diasRestantes ?? 0) - (a.diasRestantes ?? 0))
+
+  async function confirmar(destino: Funcionario, cantidad: number) {
+    if (!reasignar || enviando) return
+    const ids = movibles(reasignar.desde)
+      .slice(0, cantidad)
+      .map((row) => row.apiId)
+    setEnviando(true)
+    setFallo('')
+    try {
+      await acciones.reasignar(
+        ids,
+        destino.id,
+        `Equilibrio de carga: de ${reasignar.desde.nombre} a ${destino.nombre}.`,
+      )
+      setAviso(
+        `Se movieron ${ids.length} casos de ${reasignar.desde.nombre} a ${destino.nombre}.`,
+      )
+      setReasignar(null)
+    } catch (error) {
+      setFallo(mensajeApi(error))
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  function abrir(desde: Funcionario, cantidad: number) {
+    setFallo('')
+    setReasignar({ desde, cantidad: Math.max(1, cantidad) })
   }
 
   const vencidosBarras = [
@@ -99,7 +136,7 @@ export function EquipoPage() {
       <div className="grid flex-1 gap-6 *:min-w-0 md:grid-cols-2 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] compact:gap-4">
         <Glass
           title="Carga por funcionario"
-          subtitle={`KPI 5 · casos activos al corte · la línea es el promedio (${promedio.toLocaleString('es-CL', { maximumFractionDigits: 1 })})`}
+          subtitle={`Casos activos al corte · la línea es el promedio (${promedio.toLocaleString('es-CL', { maximumFractionDigits: 1 })})`}
           action={
             <div className="hidden gap-1.5 xl:flex">
               <span className="pill pill-brand">
@@ -155,14 +192,11 @@ export function EquipoPage() {
                   </strong>
                   <Button
                     size="sm"
+                    disabled={
+                      equipo.length < 2 || movibles(persona).length === 0
+                    }
                     onClick={() =>
-                      setReasignar({
-                        desde: persona,
-                        cantidad: Math.max(
-                          1,
-                          Math.round(persona.activos - promedio),
-                        ),
-                      })
+                      abrir(persona, Math.round(persona.activos - promedio))
                     }
                   >
                     Reasignar
@@ -181,7 +215,7 @@ export function EquipoPage() {
             <h2 className="text-title">Sin responsable</h2>
             <p className="text-caption text-ink-muted">
               {SIN_ASIGNAR.ingresados} ingresados · {SIN_ASIGNAR.pendientes}{' '}
-              esperan antecedentes · se cuentan aparte del KPI 5
+              esperan antecedentes · se cuentan aparte de la carga
             </p>
           </div>
           <Link
@@ -194,7 +228,7 @@ export function EquipoPage() {
 
         <Glass
           title="Vencidos por responsable"
-          subtitle="KPI 6 · plazo superado"
+          subtitle="Plazo superado · requieren gestión"
           className="flex flex-col tall:min-h-0 compact:p-4 [&>header]:mb-0"
         >
           <GlassBars
@@ -269,10 +303,8 @@ export function EquipoPage() {
                   <Button
                     size="sm"
                     className="mt-1"
-                    disabled={mover < 1}
-                    onClick={() =>
-                      setReasignar({ desde: mas, cantidad: mover })
-                    }
+                    disabled={mover < 1 || movibles(mas).length === 0}
+                    onClick={() => abrir(mas, mover)}
                   >
                     Revisar y mover
                   </Button>
@@ -288,14 +320,19 @@ export function EquipoPage() {
           open
           onClose={() => setReasignar(null)}
           title={`Reasignar casos de ${reasignar.desde.nombre}`}
-          description="Se mueven primero los que tienen más margen"
+          description="Se mueven primero los que tienen más plazo; no se mueven los que esperan antecedentes"
           desdeId={reasignar.desde.id}
           cantidad={{
-            max: reasignar.desde.activos,
-            inicial: reasignar.cantidad,
+            max: movibles(reasignar.desde).length,
+            inicial: Math.min(
+              reasignar.cantidad,
+              movibles(reasignar.desde).length,
+            ),
           }}
           equipo={equipo}
-          onConfirm={confirmar}
+          enviando={enviando}
+          error={fallo}
+          onConfirm={(destino, cantidad) => void confirmar(destino, cantidad)}
         />
       )}
     </div>

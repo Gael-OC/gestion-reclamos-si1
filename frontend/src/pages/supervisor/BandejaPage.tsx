@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import {
   Ban,
+  CircleAlert,
   CircleCheck,
   FileQuestion,
-  FileText,
   Search,
   UserPlus,
   type LucideIcon,
@@ -15,14 +15,14 @@ import { Button } from '@/components/ui/Button'
 import { ChipGroup } from '@/components/ui/ChipGroup'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { useAcciones, useExpediente } from '@/features/datos/acciones'
+import { fechaVista } from '@/features/datos/mapeo'
+import { mensajeApi } from '@/features/interno/useApiInterna'
 import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
 import { PlazoChip } from '@/features/reclamos/PlazoChip'
 import { PlazoRing } from '@/features/reclamos/PlazoRing'
 import { useBandeja } from '@/features/supervision/useBandeja'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
 import { cn } from '@/lib/cn'
-import { diaRelativo } from '@/lib/fechas'
-import { PLAZO_DIAS } from '@/features/reclamos/estados'
 
 type Decision = 'asignar' | 'pedir' | 'anular'
 type Tipo = 'nuevo' | 'antecedentes'
@@ -72,10 +72,11 @@ const MOTIVOS = [
 /**
  * Bandeja de revisión del supervisor: elegir un ingreso y decidir entre
  * asignarlo, pedir antecedentes o anularlo (actividades 2 a 6 del BPMN).
+ * Cada decisión se valida y registra en la API.
  */
 export function BandejaPage() {
   const [params] = useSearchParams()
-  const { registrarGestion } = useReclamosDemo()
+  const acciones = useAcciones()
   const { ingresos: pendientes, equipo } = useBandeja()
   const porCarga = [...equipo].sort((a, b) => a.activos - b.activos)
   const pedido = pendientes.find((item) => item.id === params.get('caso'))
@@ -83,9 +84,10 @@ export function BandejaPage() {
   const lista = pendientes.filter((item) => item.tipo === tipo)
   const [selId, setSelId] = useState(pedido?.id ?? lista[0]?.id)
   const sel = lista.find((item) => item.id === selId) ?? lista[0]
+  const ficha = useExpediente(sel?.apiId)
 
   const [decision, setDecision] = useState<Decision>('asignar')
-  const [destinoId, setDestinoId] = useState(porCarga[0].id)
+  const [destinoId, setDestinoId] = useState(porCarga[0]?.id)
   const [verTodos, setVerTodos] = useState(false)
   const [faltan, setFaltan] = useState<string[]>(['boleta'])
   const [mensaje, setMensaje] = useState(
@@ -95,6 +97,8 @@ export function BandejaPage() {
   const [explicacion, setExplicacion] = useState('')
   const [intento, setIntento] = useState(false)
   const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [fallo, setFallo] = useState('')
 
   // Si se llega con ?caso=, muestra ese reclamo en la lista aunque esté abajo.
   useEffect(() => {
@@ -110,10 +114,19 @@ export function BandejaPage() {
     antecedentes: pendientes.filter((item) => item.tipo === 'antecedentes')
       .length,
   }
-  const destino = porCarga.find((persona) => persona.id === destinoId)!
+  const destino =
+    porCarga.find((persona) => persona.id === destinoId) ?? porCarga[0]
   const sugeridos = verTodos ? porCarga : porCarga.slice(0, 3)
+  const maxCarga = Math.max(1, ...porCarga.map((persona) => persona.activos))
+  // Un aporte que llega a un caso con responsable solo requiere confirmar
+  // la revisión para que el funcionario continúe (POST /revision).
+  const revisar = Boolean(sel?.responsable)
+  const respuesta = ficha.datos?.eventos
+    .filter((evento) => evento.tipo === 'antecedentes_recibidos')
+    .at(-1)?.detalle
 
   const errores = {
+    destino: !revisar && !destino ? 'No hay funcionarios activos.' : '',
     faltan: faltan.length === 0 ? 'Elija al menos un antecedente.' : '',
     mensaje:
       mensaje.trim().length < 10
@@ -126,6 +139,7 @@ export function BandejaPage() {
         : '',
   }
   const invalido =
+    (decision === 'asignar' && Boolean(errores.destino)) ||
     (decision === 'pedir' && Boolean(errores.faltan || errores.mensaje)) ||
     (decision === 'anular' && Boolean(errores.motivo || errores.explicacion))
 
@@ -133,76 +147,68 @@ export function BandejaPage() {
     setSelId(id)
     setDecision('asignar')
     setIntento(false)
+    setFallo('')
     setMotivo([])
     setExplicacion('')
   }
 
-  function confirmar() {
-    if (!sel) return
+  async function confirmar() {
+    if (!sel || enviando) return
     if (invalido) {
       setIntento(true)
       return
     }
-    const texto = {
-      asignar: `${sel.id} quedó asignado a ${destino.nombre}.`,
-      pedir: `Se pidieron antecedentes para ${sel.id}. Volverá a la bandeja cuando el consumidor responda.`,
-      anular: `${sel.id} quedó anulado y fuera de los indicadores.`,
-    }[decision]
     const motivoTexto =
       MOTIVOS.find((item) => item.value === motivo[0])?.label ?? ''
     const faltantes = FALTANTES.filter((item) => faltan.includes(item.value))
       .map((item) => item.label.toLowerCase())
       .join(', ')
-    const registrado = {
-      asignar: () =>
-        registrarGestion(
-          sel.id,
-          {
-            fecha: diaRelativo(0),
-            titulo: `Asignado a ${destino.nombre}`,
-            detalle: 'Andrea Fuentes · antecedentes completos',
-            tipo: 'gestion',
-          },
-          { estado: 'asignado', responsableId: destino.id },
-        ),
-      pedir: () =>
-        registrarGestion(
-          sel.id,
-          {
-            fecha: diaRelativo(0),
-            titulo: 'Necesitamos más antecedentes',
-            detalle: `${mensaje.trim()} (Falta: ${faltantes}.)`,
-            tipo: 'gestion',
-            solicitud: true,
-          },
-          { estado: 'pendiente_antecedentes' },
-        ),
-      anular: () =>
-        registrarGestion(
-          sel.id,
-          {
-            fecha: diaRelativo(0),
-            titulo: `Reclamo anulado · ${motivoTexto}`,
-            detalle: explicacion.trim(),
-            tipo: 'gestion',
-          },
-          { estado: 'anulado', resultado: explicacion.trim() },
-        ),
-    }[decision]()
-    if (!registrado) return
-    setAviso(texto)
-    const siguiente = lista.find((item) => item.id !== sel.id)
-    if (siguiente) elegir(siguiente.id)
+    const texto = {
+      asignar: revisar
+        ? `${sel.id} vuelve a gestión con ${sel.responsable}.`
+        : `${sel.id} quedó asignado a ${destino?.nombre}.`,
+      pedir: `Se pidieron antecedentes para ${sel.id}. Volverá a la bandeja cuando el consumidor responda.`,
+      anular: `${sel.id} quedó anulado y fuera de los indicadores.`,
+    }[decision]
+    setEnviando(true)
+    setFallo('')
+    try {
+      if (decision === 'asignar')
+        await (revisar
+          ? acciones.confirmarRevision(sel.apiId)
+          : acciones.asignar(sel.apiId, destino!.id))
+      else if (decision === 'pedir')
+        await acciones.pedirAntecedentes(
+          sel.apiId,
+          `${mensaje.trim()} (Falta: ${faltantes}.)`,
+        )
+      else
+        await acciones.anular(
+          sel.apiId,
+          `${motivoTexto}: ${explicacion.trim()}`,
+        )
+      setAviso(texto)
+      const siguiente = lista.find((item) => item.id !== sel.id)
+      if (siguiente) elegir(siguiente.id)
+    } catch (error) {
+      setFallo(mensajeApi(error))
+    } finally {
+      setEnviando(false)
+    }
   }
 
   const efecto = {
-    asignar: `El caso pasa a Asignado y aparece en Mis casos de ${destino.nombre}.`,
+    asignar: revisar
+      ? `El caso sigue con ${sel?.responsable} y sale de esta bandeja.`
+      : `El caso pasa a Asignado y aparece en Mis casos de ${destino?.nombre ?? 'quien elija'}.`,
     pedir:
       'El caso pasa a Pendiente de antecedentes. Vuelve aquí cuando el consumidor responda.',
     anular: 'El caso pasa a Anulado y queda fuera de los indicadores.',
   }[decision]
   const boton = {
-    asignar: `Asignar a ${destino.nombre}`,
+    asignar: revisar
+      ? 'Confirmar revisión'
+      : `Asignar a ${destino?.nombre ?? '…'}`,
     pedir: 'Pedir antecedentes',
     anular: 'Anular reclamo',
   }[decision]
@@ -211,7 +217,7 @@ export function BandejaPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
       <PageHeading
         title="Bandeja de revisión"
-        subtitle="Los más antiguos primero"
+        subtitle="Los de menor plazo primero"
         action={
           <SegmentedControl
             label="Filtrar bandeja"
@@ -319,7 +325,13 @@ export function BandejaPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-id font-mono text-ink-muted">
-                  {sel.id} · ingresó el {diaRelativo(sel.dias - PLAZO_DIAS)}
+                  <Link
+                    to={`/reclamos/${sel.id}`}
+                    className="underline-offset-4 hover:underline"
+                  >
+                    {sel.id}
+                  </Link>{' '}
+                  · ingresó el {fechaVista(sel.fechaIngreso)}
                 </p>
                 <h2
                   id="caso-titulo"
@@ -330,11 +342,7 @@ export function BandejaPage() {
               </div>
               <div className="flex gap-2">
                 <EstadoBadge
-                  estado={
-                    sel.tipo === 'nuevo'
-                      ? 'ingresado'
-                      : 'pendiente_antecedentes'
-                  }
+                  estado={ficha.datos?.caso.estado ?? 'ingresado'}
                   short
                 />
                 <PlazoChip dias={sel.dias} />
@@ -343,29 +351,23 @@ export function BandejaPage() {
 
             <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
               <div className="glass-tile flex flex-col gap-2.5 px-4 py-3.5">
-                <p>{sel.relato}</p>
-                {sel.respuesta && (
+                <p>
+                  {ficha.datos?.caso.descripcion ??
+                    (ficha.error ? ficha.error : 'Cargando relato…')}
+                </p>
+                {respuesta && (
                   <p className="border-l-2 border-brand/40 pl-3 text-ink-muted">
                     <span className="block text-caption font-medium text-ink">
                       Respuesta del consumidor
                     </span>
-                    {sel.respuesta}
+                    {respuesta}
                   </p>
-                )}
-                {sel.adjuntos.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {sel.adjuntos.map((archivo) => (
-                      <span key={archivo} className="pill pill-neutral">
-                        <FileText size={13} aria-hidden /> {archivo}
-                      </span>
-                    ))}
-                  </div>
                 )}
               </div>
               <dl className="glass-tile grid grid-cols-2 content-start gap-x-4 gap-y-2.5 px-4 py-3.5">
                 {[
                   ['Consumidor', sel.consumidor],
-                  ['Comuna', sel.comuna],
+                  ['Comuna', ficha.datos?.caso.comuna ?? '—'],
                   ['Empresa', sel.empresa],
                   ['Mercado', sel.mercado],
                 ].map(([dt, dd]) => (
@@ -384,6 +386,14 @@ export function BandejaPage() {
               <div className="grid gap-3 sm:grid-cols-3">
                 {DECISIONES.map((item) => {
                   const on = item.value === decision
+                  const label =
+                    item.value === 'asignar' && revisar
+                      ? 'Confirmar revisión'
+                      : item.label
+                  const hint =
+                    item.value === 'asignar' && revisar
+                      ? `Sigue con ${sel.responsable}`
+                      : item.hint
                   return (
                     <button
                       key={item.value}
@@ -392,6 +402,7 @@ export function BandejaPage() {
                       onClick={() => {
                         setDecision(item.value)
                         setIntento(false)
+                        setFallo('')
                       }}
                       className={cn(
                         'flex cursor-pointer items-center gap-3 rounded-md border-[1.5px] px-4 py-3 text-left transition-[border-color,box-shadow,background-color]',
@@ -409,9 +420,9 @@ export function BandejaPage() {
                         <item.icon size={18} strokeWidth={1.6} aria-hidden />
                       </span>
                       <span>
-                        <span className="block font-medium">{item.label}</span>
+                        <span className="block font-medium">{label}</span>
                         <span className="text-caption text-ink-muted">
-                          {item.hint}
+                          {hint}
                         </span>
                       </span>
                     </button>
@@ -420,17 +431,17 @@ export function BandejaPage() {
               </div>
             </fieldset>
 
-            {decision === 'asignar' && (
+            {decision === 'asignar' && !revisar && (
               <fieldset className="flex flex-col gap-2.5">
                 <legend className="mb-2.5 flex w-full justify-between text-label">
                   Elija responsable
                   <span className="text-caption font-normal text-ink-muted">
-                    Primero, quienes tienen menos casos · KPI 5
+                    Primero, quienes tienen menos casos
                   </span>
                 </legend>
                 <div className="grid gap-3 sm:grid-cols-4">
                   {sugeridos.map((persona) => {
-                    const on = persona.id === destinoId
+                    const on = persona.id === destino?.id
                     return (
                       <button
                         key={persona.id}
@@ -466,7 +477,7 @@ export function BandejaPage() {
                               strokeWidth="4"
                               strokeLinecap="round"
                               pathLength={100}
-                              strokeDasharray={`${(persona.activos / porCarga[porCarga.length - 1].activos) * 100} 100`}
+                              strokeDasharray={`${(persona.activos / maxCarga) * 100} 100`}
                               style={{ stroke: 'var(--color-brand)' }}
                             />
                           </svg>
@@ -479,7 +490,7 @@ export function BandejaPage() {
                       </button>
                     )
                   })}
-                  {!verTodos && (
+                  {!verTodos && porCarga.length > 3 && (
                     <button
                       type="button"
                       onClick={() => setVerTodos(true)}
@@ -490,6 +501,11 @@ export function BandejaPage() {
                     </button>
                   )}
                 </div>
+                {intento && errores.destino && (
+                  <p className="text-caption font-medium text-danger">
+                    {errores.destino}
+                  </p>
+                )}
               </fieldset>
             )}
 
@@ -577,10 +593,23 @@ export function BandejaPage() {
               </div>
             )}
 
+            {fallo && (
+              <p
+                role="alert"
+                className="flex items-center gap-2 text-caption font-medium text-danger"
+              >
+                <CircleAlert size={16} aria-hidden /> {fallo}
+              </p>
+            )}
+
             <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-glass-shade pt-3.5">
               <p className="text-caption text-ink-muted">{efecto}</p>
-              <Button variant="ink" onClick={confirmar}>
-                {boton}
+              <Button
+                variant="ink"
+                onClick={() => void confirmar()}
+                disabled={enviando}
+              >
+                {enviando ? 'Guardando…' : boton}
               </Button>
             </div>
           </Glass>

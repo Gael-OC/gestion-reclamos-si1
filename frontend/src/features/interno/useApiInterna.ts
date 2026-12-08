@@ -55,13 +55,15 @@ export function useConsulta<T>(consultar: Consulta<T>) {
     return () => carga.abort()
   }, [consultar, revision])
 
+  // Al recargar la misma consulta se conservan los datos anteriores hasta
+  // que llega la respuesta nueva, para no vaciar la vista.
   const actual =
-    resultado?.consulta === consultar && resultado.revision === revision
-      ? resultado.respuesta
-      : undefined
+    resultado?.consulta === consultar ? resultado.respuesta : undefined
   return {
     datos: actual?.datos,
     error: actual?.error,
+    cargando:
+      resultado?.consulta !== consultar || resultado.revision !== revision,
     recargar: () => setRevision((n) => n + 1),
   }
 }

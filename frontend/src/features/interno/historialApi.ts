@@ -1,18 +1,6 @@
 import { ESTADOS, type Estado } from '@/features/reclamos/estados'
 import type { EventoApi } from '@/services/contratos'
 
-export const fechaCivil = new Intl.DateTimeFormat('es-CL', {
-  dateStyle: 'long',
-  timeZone: 'UTC',
-})
-
-export const fechaLocal = new Intl.DateTimeFormat('es-CL', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  timeZone: 'America/Santiago',
-})
-
 const titulos: Record<EventoApi['tipo'], string> = {
   creacion: 'Reclamo ingresado',
   actualizacion: 'Datos actualizados',

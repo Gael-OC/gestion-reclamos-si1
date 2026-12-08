@@ -1,18 +1,27 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { ArrowLeft, Check, CircleCheck, FileText, Send } from 'lucide-react'
+import { ArrowLeft, Check, CircleCheck, Send } from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
 import { Button } from '@/components/ui/Button'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
+import {
+  useAcciones,
+  useDetalle,
+  type Gestion,
+} from '@/features/datos/acciones'
+import { resultadoEmpresa } from '@/features/datos/mapeo'
+import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
+import { mensajeApi } from '@/features/interno/useApiInterna'
 import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
 import { PlazoChip } from '@/features/reclamos/PlazoChip'
 import { PLAZO_DIAS } from '@/features/reclamos/estados'
 import { COLOR_PLAZO, tonoPlazo } from '@/features/reclamos/plazo'
-import type { EventoHistorial } from '@/features/reclamos/detalle/detalle'
 import { Historial } from '@/features/reclamos/detalle/Historial'
-import { RESULTADOS } from '@/features/funcionario/escenario'
-import type { CambioGestion } from '@/features/reclamos/demo/context'
-import { PASOS, proximoPaso, type Accion } from '@/features/funcionario/pasos'
+import {
+  PASOS,
+  RESULTADOS,
+  proximoPaso,
+  type Accion,
+} from '@/features/funcionario/pasos'
 import {
   GestionDialog,
   RespuestaDialog,
@@ -20,7 +29,6 @@ import {
   SolicitudDialog,
 } from '@/features/funcionario/dialogos'
 import { cn } from '@/lib/cn'
-import { diaRelativo } from '@/lib/fechas'
 
 type Abierto = Accion | 'nota' | 'otra' | null
 
@@ -30,12 +38,25 @@ export function CasoPage() {
 }
 
 function CasoGestion({ reclamoId }: { reclamoId: string }) {
-  const { detalle, registrarGestion } = useReclamosDemo()
-  const base = detalle(reclamoId)
+  const {
+    detalle: base,
+    caso,
+    eventos,
+    noEncontrado,
+    error,
+    recargar,
+    actualizando,
+  } = useDetalle(reclamoId)
+  const acciones = useAcciones()
   const [abierto, setAbierto] = useState<Abierto>(null)
   const [aviso, setAviso] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [fallo, setFallo] = useState('')
 
-  if (!base) {
+  if (!noEncontrado && (!base || !caso))
+    return <EstadoConsulta error={error} recargar={recargar} />
+
+  if (!base || !caso) {
     return (
       <div className="grid flex-1 place-items-center">
         <Glass className="max-w-md text-center">
@@ -56,61 +77,90 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
 
   const estadoActual = base.estado
   const dias = base.dias ?? 0
-  const activo = base.dias !== null && estadoActual !== 'cerrado'
-  const historial = [
-    ...base.historial.filter((evento) => evento.tipo !== 'hoy'),
-  ]
-
-  const ultimoEmpresa = [...historial]
-    .reverse()
-    .find((evento) => evento.tipo === 'empresa')
-  const paso = proximoPaso(
-    estadoActual,
-    base.respuestaEmpresa
-      ? ultimoEmpresa?.sinRespuestaEmpresa
-        ? 'sin_respuesta'
-        : 'respuesta'
-      : null,
-    base.empresa,
-  )
-  const segundo =
-    estadoActual === 'cerrado'
+  const activo = base.dias !== null
+  const historial = base.historial
+  const empresa = resultadoEmpresa(eventos)
+  // Con antecedentes por revisar o esperando al consumidor, el caso espera
+  // a la supervisión (actividades 4 a 6 del BPMN).
+  const bloqueado =
+    estadoActual === 'pendiente_antecedentes' || caso.antecedentes_recibidos
+  const pasoBase = proximoPaso(estadoActual, empresa, base.empresa)
+  const paso =
+    activo && bloqueado
       ? {
-          titulo: 'Resultado publicado',
-          texto: historial.at(-1)?.detalle ?? '',
+          ...pasoBase,
+          titulo:
+            estadoActual === 'pendiente_antecedentes'
+              ? 'Esperando antecedentes del consumidor'
+              : 'Antecedentes en revisión',
+          texto:
+            'El caso continuará cuando la supervisión revise la información del consumidor.',
+          accion: null,
+          boton: '',
         }
-      : paso.accion === 'resultado' || paso.accion === 'respuesta'
-        ? {
-            titulo:
-              paso.accion === 'resultado'
-                ? 'Resultado del contacto'
-                : 'Qué se le pidió a la empresa',
-            texto: ultimoEmpresa
-              ? `${ultimoEmpresa.detalle} · ${ultimoEmpresa.fecha}`
-              : 'Sin registro todavía.',
-          }
-        : {
-            titulo: 'Antecedentes',
-            texto: base.adjuntos.length
-              ? base.adjuntos.join(' · ')
-              : 'Sin archivos adjuntos.',
-          }
+      : pasoBase
+  const ultimoEmpresa = [...eventos]
+    .reverse()
+    .find((evento) =>
+      [
+        'solicitud_empresa',
+        'respuesta_empresa',
+        'sin_respuesta_empresa',
+      ].includes(evento.tipo),
+    )
+  const aporte = [...eventos]
+    .reverse()
+    .find((evento) => evento.tipo === 'antecedentes_recibidos')
+  const segundo = !activo
+    ? {
+        titulo: 'Resultado publicado',
+        texto: caso.resultado ?? historial.at(-1)?.detalle ?? '',
+      }
+    : paso.accion === 'resultado' || paso.accion === 'respuesta'
+      ? {
+          titulo:
+            paso.accion === 'resultado'
+              ? 'Resultado del contacto'
+              : 'Qué se le pidió a la empresa',
+          texto: ultimoEmpresa?.detalle ?? 'Sin registro todavía.',
+        }
+      : {
+          titulo: 'Antecedentes del consumidor',
+          texto: aporte?.detalle ?? 'Sin antecedentes adicionales.',
+        }
   const contexto = [
     { titulo: 'Qué pide el consumidor', texto: base.relato },
     segundo,
   ]
 
-  function registrar(
-    evento: Omit<EventoHistorial, 'fecha'>,
-    texto: string,
-    cambio?: CambioGestion,
-  ) {
-    if (
-      !registrarGestion(reclamoId, { ...evento, fecha: diaRelativo(0) }, cambio)
-    )
-      return
-    setAviso(texto)
-    setAbierto(null)
+  function abrir(operacion: Abierto) {
+    setFallo('')
+    setAbierto(operacion)
+  }
+
+  async function registrar(operacion: () => Promise<unknown>, texto: string) {
+    if (enviando) return
+    setEnviando(true)
+    setFallo('')
+    try {
+      await operacion()
+      recargar()
+      setAviso(texto)
+      setAbierto(null)
+    } catch (error) {
+      setFallo(mensajeApi(error))
+    } finally {
+      setEnviando(false)
+    }
+  }
+  const gestionar = (gestion: Gestion, texto: string) =>
+    void registrar(() => acciones.gestionar(caso.id, gestion), texto)
+  const dialogo = {
+    folio: base.id,
+    onClose: () => {
+      if (!enviando) setAbierto(null)
+    },
+    envio: { enviando, error: fallo },
   }
 
   return (
@@ -134,7 +184,7 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
         </div>
       </header>
       <p role="status" aria-live="polite" className="sr-only">
-        {aviso}
+        {actualizando ? '' : aviso}
       </p>
 
       <div className="grid flex-1 gap-6 *:min-w-0 md:grid-cols-2 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[minmax(0,1.7fr)_minmax(0,1fr)] compact:grid-rows-[minmax(0,2fr)_minmax(0,1fr)] compact:gap-4">
@@ -168,24 +218,33 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
               <p className="max-w-[60ch] text-ink-muted">{paso.texto}</p>
             </div>
           </div>
-          {aviso && (
-            <p className="flex items-center gap-2 text-caption font-medium text-success">
-              <CircleCheck size={16} aria-hidden /> {aviso}
-            </p>
-          )}
+          {aviso &&
+            (actualizando ? (
+              <p className="text-caption font-medium text-ink-muted">
+                Actualizando el caso…
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-caption font-medium text-success">
+                <CircleCheck size={16} aria-hidden /> {aviso}
+              </p>
+            ))}
           <div className="flex flex-wrap items-center gap-2.5">
             {paso.accion && (
-              <Button variant="ink" onClick={() => setAbierto(paso.accion)}>
+              <Button
+                variant="ink"
+                disabled={actualizando}
+                onClick={() => abrir(paso.accion)}
+              >
                 {paso.boton}
               </Button>
             )}
             {paso.accion === 'resultado' && (
-              <Button onClick={() => setAbierto('otra')}>
+              <Button disabled={actualizando} onClick={() => abrir('otra')}>
                 Pedir otra gestión a la empresa
               </Button>
             )}
-            {estadoActual !== 'cerrado' && (
-              <Button onClick={() => setAbierto('nota')}>
+            {activo && !bloqueado && (
+              <Button disabled={actualizando} onClick={() => abrir('nota')}>
                 Agregar nota interna
               </Button>
             )}
@@ -368,97 +427,79 @@ function CasoGestion({ reclamoId }: { reclamoId: string }) {
             ))}
           </dl>
           <p className="text-caption text-ink-muted">{base.relato}</p>
-          {base.adjuntos.length > 0 && (
-            <p className="mt-auto flex items-center gap-1.5 text-caption text-ink-muted">
-              <FileText size={14} aria-hidden /> {base.adjuntos.length} archivos
-              adjuntos
-            </p>
-          )}
         </Glass>
       </div>
 
       {(abierto === 'analizar' || abierto === 'nota') && (
         <GestionDialog
-          folio={base.id}
+          {...dialogo}
           modo={abierto === 'analizar' ? 'analisis' : 'nota'}
-          onClose={() => setAbierto(null)}
-          onSave={({ texto, visible, tipo }) => {
-            registrar(
+          onSave={({ texto, tipo }) =>
+            gestionar(
               {
-                titulo: abierto === 'analizar' ? 'Análisis registrado' : tipo,
-                detalle: texto,
-                tipo: visible ? 'gestion' : 'nota',
+                accion: abierto === 'analizar' ? 'analizar' : 'nota',
+                descripcion: `${tipo}: ${texto}`,
               },
               abierto === 'analizar'
                 ? 'Análisis guardado. El caso pasó a En gestión.'
-                : visible
-                  ? 'Gestión guardada y visible para el consumidor.'
-                  : 'Nota interna guardada.',
-              abierto === 'analizar' ? { estado: 'en_gestion' } : {},
+                : 'Nota interna guardada.',
             )
-          }}
+          }
         />
       )}
       {(abierto === 'solicitar' || abierto === 'otra') && (
         <SolicitudDialog
-          folio={base.id}
+          {...dialogo}
           empresa={base.empresa}
-          onClose={() => setAbierto(null)}
-          onSave={({ hasta, texto }) => {
-            registrar(
+          onSave={({ hasta, texto }) =>
+            gestionar(
               {
-                titulo: `Solicitud enviada a ${base.empresa}`,
-                detalle: `Responder antes del ${hasta} · ${texto}`,
-                tipo: 'empresa',
+                accion: 'solicitar_empresa',
+                descripcion: texto,
+                // El diálogo usa DD-MM-AAAA; la API espera AAAA-MM-DD.
+                responder_antes_de: hasta.split('-').reverse().join('-'),
               },
               'Solicitud registrada. El caso pasó a Esperando respuesta de empresa.',
-              { estado: 'esperando_empresa', respuestaEmpresa: false },
             )
-          }}
+          }
         />
       )}
       {abierto === 'respuesta' && (
         <RespuestaDialog
-          folio={base.id}
+          {...dialogo}
           empresa={base.empresa}
-          onClose={() => setAbierto(null)}
-          onSave={({ respondio, texto, otraGestion }) => {
-            registrar(
+          onSave={({ respondio, texto, otraGestion }) =>
+            gestionar(
               {
-                titulo: respondio
-                  ? 'La empresa respondió'
-                  : 'La empresa no respondió a tiempo',
-                detalle: respondio
+                accion: 'registrar_respuesta',
+                respondio,
+                descripcion: respondio
                   ? texto
-                  : 'Se registra la falta de respuesta',
-                tipo: 'empresa',
-                sinRespuestaEmpresa: !respondio,
+                  : 'La empresa no respondió a tiempo.',
+                otra_gestion: otraGestion,
               },
               otraGestion
                 ? 'Respuesta guardada. Pida una nueva gestión a la empresa.'
                 : 'Respuesta guardada. Ya puede informar el resultado.',
-              { estado: 'en_gestion', respuestaEmpresa: !otraGestion },
             )
-          }}
+          }
         />
       )}
       {abierto === 'resultado' && (
         <ResultadoDialog
-          folio={base.id}
+          {...dialogo}
           dias={dias}
-          sugerirSinRespuesta={ultimoEmpresa?.sinRespuestaEmpresa === true}
-          onClose={() => setAbierto(null)}
-          onSave={({ resultado, mensaje }) => {
-            registrar(
-              {
-                titulo: `Caso cerrado · ${RESULTADOS[resultado]}`,
-                detalle: mensaje,
-                tipo: 'gestion',
-              },
+          sugerirSinRespuesta={empresa === 'sin_respuesta'}
+          onSave={({ resultado, mensaje }) =>
+            void registrar(
+              () =>
+                acciones.cerrar(
+                  caso.id,
+                  `${RESULTADOS[resultado]}: ${mensaje}`,
+                ),
               `Resultado publicado en el portal. Caso cerrado ${dias >= 0 ? 'dentro' : 'fuera'} de plazo.`,
-              { estado: 'cerrado', resultado: mensaje },
             )
-          }}
+          }
         />
       )}
     </div>

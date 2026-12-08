@@ -28,8 +28,8 @@ aws rds describe-db-instances --profile argos --region us-east-1 --db-instance-i
   Aplica `python -m alembic upgrade head` con la conexión del migrador al
   actualizar el esquema.
   Desde `backend/`, arranca `python -m uvicorn app.main:app --env-file .env.argos`.
-  Desde `frontend/`, usa `VITE_API_URL=/api/v1` y `VITE_PERFILES_DEMO=true` al
-  ejecutar `npm run dev` para entrar con un clic por perfil. Vite lee
+  Desde `frontend/`, usa `VITE_PERFILES_DEMO=true` al ejecutar `npm run dev`
+  para entrar con un clic por perfil (Vite ya redirige `/api/v1` a FastAPI). Vite lee
   `SI1_CLAVE_DEMO` desde `backend/.env.argos-acceso-demo` en el servidor local.
 - Abre el PBIP en Windows con la [conexión de analítica](../analytics/README.md).
   En **Desempeño mensual**, compara el número de folios de la tabla con **Cierres**
@@ -83,7 +83,7 @@ una segunda ejecución conserva los folios existentes. Perfil
 (4) y Estado (7) son excepciones por catálogo. El histórico de 2011 descrito en
 los informes tiene una procedencia distinta de esta muestra.
 
-Arranca FastAPI en el puerto 8000 y Vite con `VITE_API_URL=/api/v1` según el README.
+Arranca FastAPI en el puerto 8000 y Vite según el README.
 Las cuentas `admin@demo.local`, `supervisor@demo.local`, `funcionario@demo.local`
 y `cliente@demo.local` comparten una contraseña de demostración. Consúltala
 en la configuración local o pídela al encargado. Para cambiarla de forma
@@ -102,8 +102,8 @@ en el equipo de la defensa. Ten a mano [las consultas de contraste](../analytics
 | --- | --- | --- |
 | 0:00–0:50 | Presenta el problema de seguimiento y los roles del BPMN. | Figura 6 del Entregable 2. La empresa participa por un canal externo. |
 | 0:50–2:00 | Crea un reclamo ficticio desde el portal. Primero intenta enviarlo vacío. | Foco en el primer campo inválido. Al guardar aparecen folio y fecha límite. |
-| 2:00–3:30 | Busca el folio como supervisor, pide un antecedente y apórtalo desde el portal. | Aparece en **Antecedentes recibidos**. Asigna al funcionario de la tercera sesión. |
-| 3:30–5:00 | Registra análisis, solicitud y respuesta de empresa. Publica el resultado y cierra. | Cambia el próximo paso tras guardar. El consumidor ve el resultado al recargar. |
+| 2:00–3:30 | Abre el folio en la **Bandeja** del supervisor, pide un antecedente y apórtalo desde el portal. | Vuelve a la Bandeja en **Antecedentes recibidos**. Asigna al funcionario de la tercera sesión. |
+| 3:30–5:00 | Registra análisis, solicitud y respuesta de empresa. Publica el resultado y cierra. | Cambia el próximo paso tras guardar. El consumidor ve el resultado al abrir su reclamo. |
 | 5:00–6:00 | Consulta el mismo folio en PostgreSQL. | Coinciden el estado, las fechas y el plazo registrado. |
 | 6:00–8:00 | Actualiza Power BI y revisa el período del cierre. | Verifica el nuevo folio y el cambio en los cierres. Contrasta el corte con SQL y explica qué casos priorizarías. |
 
@@ -124,6 +124,11 @@ WHERE folio = 'R-2026-000001';
 - Completa dos ensayos con el ancho del proyector, un usuario que recorre la
   aplicación por primera vez y un folio distinto por ensayo. Registra versión,
   entorno, corte y resultado.
+- Abre la aplicación unos minutos antes: la primera carga consulta RDS y en
+  desarrollo tarda unos segundos; después la navegación es inmediata.
+- Revisa que en Argos no queden reclamos de ensayo (asuntos como «Ensayo de
+  interoperabilidad SI1» o «reclamo probar»): los cierres en 0 días alteran el
+  KPI 1 y el KPI 3 del mes en Power BI.
 - Antes de pulir la presentación visual, prueba la navegación por teclado y la
   recuperación de errores en el equipo de la sala. Recuperación de acceso,
   notificaciones y carga de adjuntos quedan como alcance posterior.

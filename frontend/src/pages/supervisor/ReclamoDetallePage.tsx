@@ -1,25 +1,20 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import {
-  ArrowLeft,
-  CircleCheck,
-  FileText,
-  Inbox,
-  UserRoundCog,
-} from 'lucide-react'
+import { ArrowLeft, CircleCheck, Inbox, UserRoundCog } from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
+import { useAcciones, useDetalle } from '@/features/datos/acciones'
+import { useReclamos } from '@/features/datos/context'
+import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
+import { mensajeApi } from '@/features/interno/useApiInterna'
 import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
 import { PlazoChip } from '@/features/reclamos/PlazoChip'
 import { PLAZO_DIAS } from '@/features/reclamos/estados'
 import { COLOR_PLAZO, plazoUsado, tonoPlazo } from '@/features/reclamos/plazo'
 import { Historial } from '@/features/reclamos/detalle/Historial'
 import { AsignarDialog } from '@/features/supervision/AsignarDialog'
-import { EQUIPO } from '@/features/supervision/escenario'
 import { useBandeja } from '@/features/supervision/useBandeja'
-import { diaRelativo } from '@/lib/fechas'
 
 export function ReclamoDetallePage() {
   const { reclamoId = '' } = useParams()
@@ -27,14 +22,21 @@ export function ReclamoDetallePage() {
 }
 
 function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
-  const { detalle: obtenerDetalle, registrarGestion } = useReclamosDemo()
+  const { detalle, fila, noEncontrado, error, recargar, actualizando } =
+    useDetalle(reclamoId)
+  const { equipo } = useReclamos()
+  const acciones = useAcciones()
   const { ingresos } = useBandeja()
   const enBandeja = ingresos.some((item) => item.id === reclamoId)
-  const detalle = obtenerDetalle(reclamoId)
   const [cambio, setCambio] = useState<string | null>(null)
   const [abierto, setAbierto] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [fallo, setFallo] = useState('')
 
-  if (!detalle) {
+  if (!noEncontrado && !detalle)
+    return <EstadoConsulta error={error} recargar={recargar} />
+
+  if (!detalle || !fila) {
     return (
       <div className="grid flex-1 place-items-center">
         <Glass className="max-w-md text-center">
@@ -54,7 +56,7 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
   }
 
   const responsable = detalle.responsable
-  const persona = EQUIPO.find((item) => item.nombre === responsable)
+  const persona = equipo.find((item) => item.id === detalle.responsableId)
   const historial = detalle.historial
   const activo = detalle.dias !== null
   const dias = detalle.dias ?? 0
@@ -94,7 +96,11 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
               <Button
                 variant="ink"
                 icon={UserRoundCog}
-                onClick={() => setAbierto(true)}
+                disabled={actualizando}
+                onClick={() => {
+                  setFallo('')
+                  setAbierto(true)
+                }}
               >
                 Reasignar
               </Button>
@@ -103,14 +109,19 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
         </div>
       </header>
       <p role="status" aria-live="polite" className="sr-only">
-        {cambio ? `El caso quedó a cargo de ${cambio}.` : ''}
+        {cambio && !actualizando ? `El caso quedó a cargo de ${cambio}.` : ''}
       </p>
-      {cambio && (
-        <div className="glass-strong flex items-center gap-2.5 self-start rounded-full px-4 py-2 text-caption font-medium text-success">
-          <CircleCheck size={16} aria-hidden /> El caso quedó a cargo de{' '}
-          {cambio}.
-        </div>
-      )}
+      {cambio &&
+        (actualizando ? (
+          <div className="glass-strong self-start rounded-full px-4 py-2 text-caption font-medium text-ink-muted">
+            Actualizando el caso…
+          </div>
+        ) : (
+          <div className="glass-strong flex items-center gap-2.5 self-start rounded-full px-4 py-2 text-caption font-medium text-success">
+            <CircleCheck size={16} aria-hidden /> El caso quedó a cargo de{' '}
+            {cambio}.
+          </div>
+        ))}
 
       <div className="grid flex-1 gap-6 *:min-w-0 md:grid-cols-2 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[auto_minmax(0,1fr)] compact:gap-5">
         <Glass
@@ -198,8 +209,15 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
                 Sin responsable
               </span>
             )}
-            {activo && (
-              <Button size="sm" onClick={() => setAbierto(true)}>
+            {activo && detalle.estado !== 'pendiente_antecedentes' && (
+              <Button
+                size="sm"
+                disabled={actualizando}
+                onClick={() => {
+                  setFallo('')
+                  setAbierto(true)
+                }}
+              >
                 Cambiar
               </Button>
             )}
@@ -224,15 +242,6 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
             ))}
           </dl>
           <p className="text-caption text-ink-muted">{detalle.relato}</p>
-          {detalle.adjuntos.length > 0 && (
-            <div className="mt-auto flex flex-wrap gap-2">
-              {detalle.adjuntos.map((archivo) => (
-                <span key={archivo} className="pill pill-neutral">
-                  <FileText size={13} aria-hidden /> {archivo}
-                </span>
-              ))}
-            </div>
-          )}
         </Glass>
       </div>
 
@@ -242,25 +251,29 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
           onClose={() => setAbierto(false)}
           title={responsable ? 'Cambiar responsable' : 'Asignar responsable'}
           description={`${detalle.id} · ${detalle.asunto}`}
-          desdeId={persona?.id ?? detalle.responsableId}
-          onConfirm={(destino) => {
-            setCambio(destino.nombre)
-            registrarGestion(
-              reclamoId,
-              {
-                fecha: diaRelativo(0),
-                titulo: `Asignado a ${destino.nombre}`,
-                detalle: 'Asignación de responsable',
-                tipo: 'gestion',
-              },
-              {
-                responsableId: destino.id,
-                ...(detalle.estado === 'ingresado'
-                  ? { estado: 'asignado' }
-                  : {}),
-              },
-            )
-            setAbierto(false)
+          desdeId={detalle.responsableId}
+          equipo={equipo}
+          enviando={enviando}
+          error={fallo}
+          onConfirm={async (destino) => {
+            setEnviando(true)
+            setFallo('')
+            try {
+              await acciones.asignar(
+                fila.apiId,
+                destino.id,
+                responsable
+                  ? `Cambio de responsable: de ${responsable} a ${destino.nombre}.`
+                  : undefined,
+              )
+              recargar()
+              setCambio(destino.nombre)
+              setAbierto(false)
+            } catch (error) {
+              setFallo(mensajeApi(error))
+            } finally {
+              setEnviando(false)
+            }
           }}
         />
       )}

@@ -4,11 +4,24 @@ import { Glass } from '@/components/ui/Glass'
 import { TextField } from '@/components/ui/TextField'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
-import { useMisReclamos } from './useMisReclamos'
+import { useAcciones } from '@/features/datos/acciones'
+import { mensajeApi } from '@/features/interno/useApiInterna'
 import type { AdjuntoCliente } from './model'
 
-export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
-  const { aportarAntecedentes } = useMisReclamos()
+/**
+ * Respuesta del consumidor a una solicitud de antecedentes (actividad 5).
+ * La API guarda el texto y devuelve el caso a revisión; de los archivos se
+ * registra solo el nombre, porque el prototipo no almacena documentos.
+ */
+export function AportarAntecedentes({
+  apiId,
+  onEnviado,
+}: {
+  apiId: number
+  onEnviado?: () => void
+}) {
+  const { aportar } = useAcciones()
+  const [enviando, setEnviando] = useState(false)
   const [texto, setTexto] = useState('')
   const [archivos, setArchivos] = useState<AdjuntoCliente[]>([])
   const [error, setError] = useState('')
@@ -44,8 +57,9 @@ export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
     if (input.current) input.current.value = ''
   }
 
-  function enviar(event: FormEvent<HTMLFormElement>) {
+  async function enviar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (enviando) return
     if (errorArchivos) {
       input.current?.focus()
       return
@@ -55,10 +69,19 @@ export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
       document.getElementById('antecedentes-texto')?.focus()
       return
     }
-    if (!aportarAntecedentes(reclamoId, texto, archivos)) {
-      setError('No fue posible agregar antecedentes a este caso.')
+    const documentos = archivos.length
+      ? `\n\nDocumentos mencionados: ${archivos.map((file) => file.nombre).join(', ')}.`
+      : ''
+    setEnviando(true)
+    try {
+      await aportar(apiId, texto.trim() + documentos)
+    } catch (fallo) {
+      setError(mensajeApi(fallo))
       return
+    } finally {
+      setEnviando(false)
     }
+    onEnviado?.()
     setTexto('')
     setArchivos([])
     setError('')
@@ -82,7 +105,11 @@ export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
           revisión.
         </p>
       )}
-      <form noValidate onSubmit={enviar} className="space-y-4">
+      <form
+        noValidate
+        onSubmit={(event) => void enviar(event)}
+        className="space-y-4"
+      >
         <TextField
           id="antecedentes-texto"
           label="Información adicional"
@@ -155,8 +182,8 @@ export function AportarAntecedentes({ reclamoId }: { reclamoId: string }) {
           )}
         </div>
         <div className="flex justify-end border-t border-glass-shade pt-4">
-          <Button variant="ink" type="submit" icon={Send}>
-            Agregar antecedentes
+          <Button variant="ink" type="submit" icon={Send} disabled={enviando}>
+            {enviando ? 'Enviando…' : 'Agregar antecedentes'}
           </Button>
         </div>
       </form>

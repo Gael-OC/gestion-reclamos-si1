@@ -1,25 +1,24 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowRight, ArrowUpRight, Inbox, TriangleAlert } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChartColumn,
+  Inbox,
+  TriangleAlert,
+} from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
 import { Avatar } from '@/components/ui/Avatar'
-import { RingStat } from '@/components/ui/RingStat'
 import { PageHeading } from '@/components/layout/PageHeading'
+import { useAuth } from '@/features/auth/context'
+import { useReclamos } from '@/features/datos/context'
+import { fechaVista } from '@/features/datos/mapeo'
 import { LiquidOrbs } from '@/features/dashboard/LiquidOrbs'
-import {
-  alertasPlazo,
-  cierresPeriodo,
-  cumplimientoPlazos,
-  tiempoResolucion,
-} from '@/features/dashboard/mockData'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
 import { PlazosEnRiesgo } from '@/features/supervision/PlazosEnRiesgo'
 import { DESTINOS_ETAPAS } from '@/features/supervision/destinos'
-import { EQUIPO, SIN_ASIGNAR } from '@/features/supervision/escenario'
 import { useBandeja } from '@/features/supervision/useBandeja'
 import { cn } from '@/lib/cn'
-import { enDias } from '@/lib/format'
-import { fechaLarga, hoy, mesActual, saludo } from '@/lib/fechas'
+import { fechaISO, hoy, saludo } from '@/lib/fechas'
 
 const iniciales = (nombre: string) =>
   nombre
@@ -77,33 +76,39 @@ function Tarea({
   )
 }
 
-/** Inicio del supervisor: KPI en formas y lo que necesita su decisión hoy. */
+/**
+ * Inicio de la supervisión: situación operativa al corte (KPI 2, 4, 5 y 6)
+ * calculada por la API y lo que necesita una decisión hoy. Los KPI mensuales
+ * (1 y 3) se analizan en el informe de Power BI.
+ */
 export function InicioPage() {
   const navigate = useNavigate()
-  const { activos } = useReclamosDemo()
-  const { nuevos, antecedentes, equipo } = useBandeja()
+  const { usuario } = useAuth()
+  const { activos, resumen, equipo, sinAsignar } = useReclamos()
+  const { nuevos, antecedentes } = useBandeja()
   const [etapa1, etapa2, etapa3] = activos.etapas
   const porCarga = [...equipo].sort((a, b) => b.activos - a.activos)
   const masCarga = porCarga[0]
   const porVencidos = [
-    ...EQUIPO.map((persona) => ({
+    ...equipo.map((persona) => ({
       id: persona.id,
       nombre: nombreCorto(persona.nombre),
       n: persona.vencidos,
     })),
-    { id: 'sin-asignar', nombre: 'Sin asignar', n: SIN_ASIGNAR.vencidos },
+    { id: 'sin-asignar', nombre: 'Sin asignar', n: sinAsignar.vencidos },
   ].sort((a, b) => b.n - a.n)
   const masVencidos = porVencidos.slice(0, 3)
   const restoVencidos = porVencidos
     .slice(3)
     .reduce((total, fila) => total + fila.n, 0)
   const porRevisar = nuevos + antecedentes
+  const corte = fechaVista(resumen?.fecha_corte ?? fechaISO(hoy()))
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
       <PageHeading
-        title={`${saludo()}, Andrea`}
-        subtitle={`Corte al ${fechaLarga(hoy())} · ${mesActual()} en curso`}
+        title={`${saludo()}, ${usuario?.nombre.split(' ')[0] ?? ''}`}
+        subtitle={`Situación operativa al corte del ${corte}`}
         action={
           <Link
             to="/supervisor/bandeja"
@@ -119,7 +124,7 @@ export function InicioPage() {
             <div>
               <h2 className="text-title">Reclamos pendientes</h2>
               <p className="text-caption text-ink-muted">
-                KPI 2 · activos al corte · toque una burbuja para ver sus casos
+                Activos al corte · toque una burbuja para ver sus casos
               </p>
               <p className="mt-2">
                 <span className="text-hero-number">{activos.total}</span>
@@ -145,42 +150,39 @@ export function InicioPage() {
         </Glass>
 
         <Glass
-          title="Cumplimiento de plazos"
-          subtitle={`KPI 3 · cierres de ${mesActual()}`}
+          title="Sin responsable"
+          subtitle="Activos que esperan asignación"
           className="flex min-h-[260px] flex-col tall:min-h-0 compact:p-4 [&>header]:mb-2"
         >
           <Link
-            to="/supervisor/indicadores"
-            aria-label="Ver indicadores"
-            className="grid flex-1 place-items-center"
+            to="/reclamos?atencion=sin_asignar"
+            aria-label={`${activos.sinAsignar} reclamos activos sin responsable. Ver y asignar`}
+            className="group flex flex-1 flex-col items-center justify-center gap-1 text-center"
           >
-            <RingStat
-              value={cumplimientoPlazos.value}
-              label={`${cumplimientoPlazos.value} % de los cierres dentro del plazo`}
-              size={9.5}
-            >
-              <span className="text-metric">{cumplimientoPlazos.value}</span>
-              <span className="text-caption text-ink-muted"> %</span>
-              <span className="block text-caption text-ink-muted">
-                {cierresPeriodo.enPlazo} de {cierresPeriodo.total}
-              </span>
-            </RingStat>
-          </Link>
-          <Link
-            to="/supervisor/indicadores"
-            className="glass-tile mt-3 flex items-center justify-between gap-2 px-3.5 py-2.5 text-caption"
-          >
-            <span className="text-ink-muted">KPI 1 · Resolución promedio</span>
-            <span className="font-medium whitespace-nowrap">
-              {enDias(tiempoResolucion.value)}{' '}
-              <ArrowUpRight className="inline" size={14} aria-hidden />
+            <span className="text-hero-number">{activos.sinAsignar}</span>
+            <span className="text-caption text-ink-muted">
+              de {activos.total} activos
+            </span>
+            <span className="mt-2 inline-flex items-center gap-1.5 text-label font-medium text-brand">
+              Ver y asignar
+              <ArrowRight
+                size={14}
+                aria-hidden
+                className="transition-transform duration-300 ease-spring group-hover:translate-x-0.5"
+              />
             </span>
           </Link>
+          <p className="glass-tile mt-3 flex items-center justify-between gap-2 px-3.5 py-2.5 text-caption">
+            <span className="text-ink-muted">Indicadores del proceso</span>
+            <span className="inline-flex items-center gap-1.5 font-medium whitespace-nowrap">
+              <ChartColumn size={14} aria-hidden /> en Power BI
+            </span>
+          </p>
         </Glass>
 
         <Glass
           title="Plazos en riesgo"
-          subtitle="KPI 6 y KPI 4 · al corte"
+          subtitle="Vencidos y por vencer · al corte"
           className="flex min-h-[260px] flex-col tall:min-h-0 compact:p-4 [&>header]:mb-2"
         >
           <PlazosEnRiesgo className="flex-1" />
@@ -234,7 +236,7 @@ export function InicioPage() {
                 </span>
               }
               titulo="Seguir vencidos"
-              cifra={String(alertasPlazo.vencidos)}
+              cifra={String(resumen?.vencidos ?? 0)}
               detalle="casos vencidos"
             >
               <span className="flex w-full flex-col gap-2 text-caption">
@@ -247,12 +249,15 @@ export function InicioPage() {
                       {fila.nombre}
                     </span>
                     <span className="flex flex-wrap gap-[3px]">
-                      {Array.from({ length: fila.n }, (_, index) => (
-                        <span
-                          key={index}
-                          className="size-2.5 rounded-full bg-radial-[at_35%_30%] from-[color-mix(in_srgb,var(--color-danger)_45%,white)] to-danger"
-                        />
-                      ))}
+                      {Array.from(
+                        { length: Math.min(fila.n, 12) },
+                        (_, index) => (
+                          <span
+                            key={index}
+                            className="size-2.5 rounded-full bg-radial-[at_35%_30%] from-[color-mix(in_srgb,var(--color-danger)_45%,white)] to-danger"
+                          />
+                        ),
+                      )}
                     </span>
                     <span className="font-medium tabular-nums">{fila.n}</span>
                   </span>
@@ -265,46 +270,52 @@ export function InicioPage() {
               </span>
             </Tarea>
 
-            <Tarea
-              to="/supervisor/equipo"
-              icono={<Avatar name={masCarga.nombre} size={40} />}
-              titulo="Equilibrar carga"
-              cifra={String(masCarga.activos)}
-              detalle={`casos de ${masCarga.nombre}`}
-            >
-              <span className="flex h-full max-h-28 w-full items-end gap-2">
-                {porCarga.map((persona, index) => (
-                  <span
-                    key={persona.id}
-                    title={`${persona.nombre} · ${persona.activos} casos`}
-                    className="group/barra relative flex h-full flex-1 flex-col items-center justify-end gap-1"
-                  >
-                    <span className="pointer-events-none absolute -top-1 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full rounded-[10px] bg-ink px-2.5 py-1 text-caption whitespace-nowrap text-on-ink shadow-ink group-hover/barra:block">
-                      {persona.nombre} · {persona.activos}
-                    </span>
+            {masCarga ? (
+              <Tarea
+                to="/supervisor/equipo"
+                icono={<Avatar name={masCarga.nombre} size={40} />}
+                titulo="Equilibrar carga"
+                cifra={String(masCarga.activos)}
+                detalle={`casos de ${masCarga.nombre}`}
+              >
+                <span className="flex h-full max-h-28 w-full items-end gap-2">
+                  {porCarga.map((persona, index) => (
                     <span
-                      className={cn(
-                        'w-full max-w-8 rounded-[10px]',
-                        index === 0
-                          ? 'bg-linear-to-b from-brand-glow to-brand'
-                          : 'bg-glass-strong shadow-[inset_0_0_0_1px_var(--color-sky-acero)]',
-                      )}
-                      style={{
-                        height: `${(persona.activos / masCarga.activos) * 100}%`,
-                      }}
-                    />
-                    <span
-                      className={cn(
-                        'text-caption font-medium',
-                        index === 0 ? 'text-ink' : 'text-ink-muted',
-                      )}
+                      key={persona.id}
+                      title={`${persona.nombre} · ${persona.activos} casos`}
+                      className="group/barra relative flex h-full flex-1 flex-col items-center justify-end gap-1"
                     >
-                      {iniciales(persona.nombre)}
+                      <span className="pointer-events-none absolute -top-1 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full rounded-[10px] bg-ink px-2.5 py-1 text-caption whitespace-nowrap text-on-ink shadow-ink group-hover/barra:block">
+                        {persona.nombre} · {persona.activos}
+                      </span>
+                      <span
+                        className={cn(
+                          'w-full max-w-8 rounded-[10px]',
+                          index === 0
+                            ? 'bg-linear-to-b from-brand-glow to-brand'
+                            : 'bg-glass-strong shadow-[inset_0_0_0_1px_var(--color-sky-acero)]',
+                        )}
+                        style={{
+                          height: `${(persona.activos / Math.max(1, masCarga.activos)) * 100}%`,
+                        }}
+                      />
+                      <span
+                        className={cn(
+                          'text-caption font-medium',
+                          index === 0 ? 'text-ink' : 'text-ink-muted',
+                        )}
+                      >
+                        {iniciales(persona.nombre)}
+                      </span>
                     </span>
-                  </span>
-                ))}
-              </span>
-            </Tarea>
+                  ))}
+                </span>
+              </Tarea>
+            ) : (
+              <p className="glass-tile grid place-items-center p-4 text-caption text-ink-muted">
+                No hay funcionarios activos.
+              </p>
+            )}
           </div>
         </Glass>
       </div>

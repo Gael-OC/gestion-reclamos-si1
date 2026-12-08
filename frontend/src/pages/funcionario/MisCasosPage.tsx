@@ -1,14 +1,14 @@
 import { Link, useNavigate } from 'react-router'
 import { ArrowRight } from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
-import { RingStat } from '@/components/ui/RingStat'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { LiquidOrbs } from '@/features/dashboard/LiquidOrbs'
 import { PlazoRing } from '@/features/reclamos/PlazoRing'
 import { textoPlazo, tonoPlazo } from '@/features/reclamos/plazo'
-import { useMisCasos } from '@/features/funcionario/useMisCasos'
+import { useReclamos } from '@/features/datos/context'
+import { fechaVista } from '@/features/datos/mapeo'
+import { useMisCasos, usePasos } from '@/features/funcionario/useMisCasos'
 import { cn } from '@/lib/cn'
-import { fechaLarga, hoy, mesActual } from '@/lib/fechas'
 
 const colorTexto = {
   vencido: 'text-danger font-medium',
@@ -19,6 +19,7 @@ const colorEtapa: Record<string, string> = {
   asignado: 'bg-orb-pizarra',
   en_gestion: 'bg-linear-to-r from-brand-glow to-brand',
   esperando_empresa: 'bg-data-teal',
+  pendiente_antecedentes: 'bg-orb-marino',
 }
 
 /** Mis casos de la funcionaria: por dónde empezar y cómo van sus plazos. */
@@ -30,17 +31,18 @@ const DESTINOS_PLAZOS = [
 
 export function MisCasosPage() {
   const navigate = useNavigate()
+  const { resumen } = useReclamos()
   const misCasos = useMisCasos()
-  const { prioridad, mes } = misCasos
+  const { prioridad, cerrados } = misCasos
+  const paso = usePasos(prioridad)
   const conMargen = misCasos.activos - misCasos.vencidos - misCasos.porVencer
-  const enPlazo = Math.round((mes.enPlazo / mes.cierres) * 100)
   const urgente = prioridad[0]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
       <PageHeading
         title={`Hola, ${misCasos.nombre.split(' ')[0]}`}
-        subtitle={`Tiene ${misCasos.activos} casos · corte al ${fechaLarga(hoy())}`}
+        subtitle={`Tiene ${misCasos.activos} casos activos${resumen ? ` · corte al ${fechaVista(resumen.fecha_corte)}` : ''}`}
         action={
           urgente && (
             <Link
@@ -92,7 +94,7 @@ export function MisCasosPage() {
                     </span>
                   </span>
                   <span className="rounded-full bg-brand-mist px-2.5 py-1 text-caption font-medium whitespace-nowrap text-brand">
-                    {caso.paso}
+                    {paso(caso)}
                   </span>
                   <span className="grid size-9 place-items-center rounded-full border border-glass-rim bg-glass-strong">
                     <ArrowRight size={15} strokeWidth={1.8} aria-hidden />
@@ -100,12 +102,17 @@ export function MisCasosPage() {
                 </Link>
               </li>
             ))}
+            {prioridad.length === 0 && (
+              <li className="p-4 text-caption text-ink-muted">
+                No tiene casos activos. La supervisión le asignará los nuevos.
+              </li>
+            )}
           </ul>
         </Glass>
 
         <Glass
           title="Mis plazos"
-          subtitle="KPI 2, 4 y 6 · toque una burbuja para ver esos casos"
+          subtitle="Toque una burbuja para ver esos casos"
           className="flex min-h-[230px] flex-col tall:min-h-0 compact:p-4 [&>header]:mb-1"
         >
           <div className="relative min-h-[120px] flex-1">
@@ -124,48 +131,31 @@ export function MisCasosPage() {
 
         <Link
           to="/funcionario/cerrados"
-          aria-label={`Mi mes: ${enPlazo} % de cierres en plazo. Ver cerrados`}
+          aria-label={`Mis cierres: ${cerrados.length} casos cerrados. Ver cerrados`}
           className="glass-panel group flex flex-col gap-3 p-5 hover:shadow-lift tall:min-h-0 compact:p-4"
         >
           <span className="flex items-start justify-between gap-3">
             <span>
-              <span className="block text-title">Mi mes</span>
+              <span className="block text-title">Mis cierres</span>
               <span className="text-caption text-ink-muted">
-                Cierres de {mesActual()}
+                Casos que usted cerró
               </span>
             </span>
             <span className="grid size-9 shrink-0 place-items-center rounded-full border border-glass-rim bg-glass-strong transition-transform duration-300 ease-spring group-hover:translate-x-0.5">
               <ArrowRight size={15} strokeWidth={1.8} aria-hidden />
             </span>
           </span>
-          <span className="grid min-h-0 flex-1 grid-cols-[auto_minmax(0,1fr)] items-center gap-5">
-            <RingStat
-              value={enPlazo}
-              label={`${enPlazo} % en plazo`}
-              size={7.5}
-            >
-              <span className="text-metric">{enPlazo}</span>
-              <span className="text-caption text-ink-muted"> %</span>
-              <span className="block text-caption text-ink-muted">
-                en plazo
+          <span className="grid min-h-0 flex-1 content-center gap-2.5">
+            <span className="glass-tile px-3.5 py-2.5">
+              <span className="block text-title">{cerrados.length}</span>
+              <span className="text-caption text-ink-muted">
+                casos cerrados
               </span>
-            </RingStat>
-            <span className="flex flex-col gap-2.5">
-              <span className="glass-tile px-3.5 py-2.5">
-                <span className="block text-title">
-                  {mes.enPlazo} de {mes.cierres}
-                </span>
-                <span className="text-caption text-ink-muted">
-                  cierres en plazo · KPI 3
-                </span>
-              </span>
-              <span className="glass-tile px-3.5 py-2.5">
-                <span className="block text-title">
-                  {mes.resolucion.at(-1)?.toLocaleString('es-CL')} días
-                </span>
-                <span className="text-caption text-ink-muted">
-                  de resolución · KPI 1
-                </span>
+            </span>
+            <span className="glass-tile px-3.5 py-2.5">
+              <span className="block text-title">{misCasos.porIniciar}</span>
+              <span className="text-caption text-ink-muted">
+                asignados por iniciar
               </span>
             </span>
           </span>

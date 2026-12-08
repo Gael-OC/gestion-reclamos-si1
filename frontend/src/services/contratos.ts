@@ -34,6 +34,7 @@ export type ReclamoApi = {
   funcionario: UsuarioResumenApi | null
   plazo: {
     fecha_limite: string
+    dias_transcurridos: number
     dias_restantes: number | null
     situacion:
       | 'en_plazo'
@@ -59,6 +60,16 @@ export type PaginaReclamosApi = {
   paginas: number
 }
 
+/** Conteos operativos al corte (`GET /plazos/resumen`), KPI 2, 4 y 6. */
+export type ResumenPlazosApi = {
+  fecha_corte: string
+  activos: number
+  sin_asignar: number
+  en_plazo: number
+  por_vencer: number
+  vencidos: number
+}
+
 export type EventoApi = {
   id: number
   tipo:
@@ -80,9 +91,4 @@ export type EventoApi = {
   detalle: string | null
   estado_nuevo: Estado | null
   funcionario_nuevo: UsuarioResumenApi | null
-}
-
-export type CargaApi = {
-  funcionario: UsuarioResumenApi
-  reclamos_activos: number
 }

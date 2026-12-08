@@ -1,6 +1,6 @@
-const base = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') ?? ''
-
-export const apiConfigurada = base.length > 0
+// Sin VITE_API_URL se usa el proxy de Vite hacia la API local.
+const base =
+  import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '') || '/api/v1'
 
 export class ErrorApi extends Error {
   constructor(

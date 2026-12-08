@@ -2,7 +2,6 @@ import { ArrowUpRight, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { EstadoBadge } from '../EstadoBadge'
 import { PlazoChip } from '../PlazoChip'
-import { RESPONSABLES } from './mockData'
 import { fechaVisible, type ReclamoListado } from './model'
 
 export function PlazoListado({ reclamo }: { reclamo: ReclamoListado }) {
@@ -18,8 +17,8 @@ export function PlazoListado({ reclamo }: { reclamo: ReclamoListado }) {
   )
 }
 
-export function ResponsableListado({ id }: { id: string | null }) {
-  const persona = RESPONSABLES.find((item) => item.id === id)
+export function ResponsableListado({ nombre }: { nombre?: string }) {
+  const persona = nombre ? { nombre } : null
   return persona ? (
     <span className="inline-flex min-w-0 items-center gap-2.5">
       <span aria-hidden>
@@ -136,7 +135,7 @@ export function ReclamosTable({
                   </p>
                 </td>
                 <td className="border-b border-glass-shade px-3 py-3">
-                  <ResponsableListado id={row.responsableId} />
+                  <ResponsableListado nombre={row.responsable} />
                 </td>
                 <td className="border-b border-glass-shade px-3 py-3">
                   <EstadoBadge estado={row.estado} short />
@@ -183,7 +182,7 @@ export function ReclamosTable({
                 <PlazoListado reclamo={row} />
               </span>
               <span className="mt-3 block">
-                <ResponsableListado id={row.responsableId} />
+                <ResponsableListado nombre={row.responsable} />
               </span>
             </button>
           </li>
