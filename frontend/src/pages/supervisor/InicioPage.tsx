@@ -6,9 +6,9 @@ import {
   ChartColumn,
   Inbox,
   TriangleAlert,
+  Users,
 } from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
-import { Avatar } from '@/components/ui/Avatar'
 import { PageHeading } from '@/components/layout/PageHeading'
 import { useAuth } from '@/features/auth/context'
 import { useReclamos } from '@/features/datos/context'
@@ -17,14 +17,7 @@ import { LiquidOrbs } from '@/features/dashboard/LiquidOrbs'
 import { PlazosEnRiesgo } from '@/features/supervision/PlazosEnRiesgo'
 import { DESTINOS_ETAPAS } from '@/features/supervision/destinos'
 import { useBandeja } from '@/features/supervision/useBandeja'
-import { cn } from '@/lib/cn'
 import { fechaISO, hoy, saludo } from '@/lib/fechas'
-
-const iniciales = (nombre: string) =>
-  nombre
-    .split(' ')
-    .map((parte) => parte[0])
-    .join('')
 
 /** «Diego Muñoz» → «Diego M.», para rótulos cortos que se lean completos. */
 const nombreCorto = (nombre: string) => {
@@ -77,9 +70,9 @@ function Tarea({
 }
 
 /**
- * Inicio de la supervisión: situación operativa al corte (KPI 2, 4, 5 y 6)
- * calculada por la API y lo que necesita una decisión hoy. Los KPI mensuales
- * (1 y 3) se analizan en el informe de Power BI.
+ * Inicio de la supervisión: situación operativa al corte (conteos de la API)
+ * y lo que necesita una decisión hoy. Los indicadores con meta, tendencia y
+ * semáforo se analizan en el informe de Power BI.
  */
 export function InicioPage() {
   const navigate = useNavigate()
@@ -87,8 +80,6 @@ export function InicioPage() {
   const { activos, resumen, equipo, sinAsignar } = useReclamos()
   const { nuevos, antecedentes } = useBandeja()
   const [etapa1, etapa2, etapa3] = activos.etapas
-  const porCarga = [...equipo].sort((a, b) => b.activos - a.activos)
-  const masCarga = porCarga[0]
   const porVencidos = [
     ...equipo.map((persona) => ({
       id: persona.id,
@@ -270,45 +261,37 @@ export function InicioPage() {
               </span>
             </Tarea>
 
-            {masCarga ? (
+            {equipo.length > 0 ? (
               <Tarea
                 to="/supervisor/equipo"
-                icono={<Avatar name={masCarga.nombre} size={40} />}
-                titulo="Equilibrar carga"
-                cifra={String(masCarga.activos)}
-                detalle={`casos de ${masCarga.nombre}`}
+                icono={
+                  <span className="grid size-10 shrink-0 place-items-center rounded-sm bg-glass-strong text-ink shadow-[inset_0_0_0_1px_var(--color-sky-acero)]">
+                    <Users size={18} strokeWidth={1.6} aria-hidden />
+                  </span>
+                }
+                titulo="Asignar y reasignar"
+                cifra={String(equipo.length)}
+                detalle="funcionarios con casos"
               >
-                <span className="flex h-full max-h-28 w-full items-end gap-2">
-                  {porCarga.map((persona, index) => (
+                <span className="flex w-full flex-col gap-2 text-caption">
+                  {equipo.slice(0, 4).map((persona) => (
                     <span
                       key={persona.id}
-                      title={`${persona.nombre} · ${persona.activos} casos`}
-                      className="group/barra relative flex h-full flex-1 flex-col items-center justify-end gap-1"
+                      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2"
                     >
-                      <span className="pointer-events-none absolute -top-1 left-1/2 z-10 hidden -translate-x-1/2 -translate-y-full rounded-[10px] bg-ink px-2.5 py-1 text-caption whitespace-nowrap text-on-ink shadow-ink group-hover/barra:block">
-                        {persona.nombre} · {persona.activos}
+                      <span className="truncate text-ink-muted">
+                        {nombreCorto(persona.nombre)}
                       </span>
-                      <span
-                        className={cn(
-                          'w-full max-w-8 rounded-[10px]',
-                          index === 0
-                            ? 'bg-linear-to-b from-brand-glow to-brand'
-                            : 'bg-glass-strong shadow-[inset_0_0_0_1px_var(--color-sky-acero)]',
-                        )}
-                        style={{
-                          height: `${(persona.activos / Math.max(1, masCarga.activos)) * 100}%`,
-                        }}
-                      />
-                      <span
-                        className={cn(
-                          'text-caption font-medium',
-                          index === 0 ? 'text-ink' : 'text-ink-muted',
-                        )}
-                      >
-                        {iniciales(persona.nombre)}
+                      <span className="font-medium tabular-nums">
+                        {persona.activos} casos
                       </span>
                     </span>
                   ))}
+                  {equipo.length > 4 && (
+                    <span className="text-ink-muted">
+                      y {equipo.length - 4} más
+                    </span>
+                  )}
                 </span>
               </Tarea>
             ) : (

@@ -53,8 +53,15 @@ export function ReclamosPage() {
   const { usuario } = useAuth()
   const perfil = usePerfil()
   const esFuncionario = perfil === 'funcionario'
-  // La API ya limita al funcionario a sus casos; aquí se muestran los activos.
-  const reclamos = todosReclamos.filter(estaActivo)
+  const [params, setParams] = useSearchParams()
+  // La API ya limita al funcionario a sus casos. Por defecto se muestran los
+  // activos; los cerrados y anulados aparecen al elegirlos en el filtro Estado.
+  const estadoElegido = params.get('estado')
+  const verTerminados =
+    estadoElegido === 'cerrado' || estadoElegido === 'anulado'
+  const reclamos = verTerminados
+    ? todosReclamos
+    : todosReclamos.filter(estaActivo)
   const responsableActual = usuario?.id ?? ''
   const RESPONSABLES = [
     ...new Map(
@@ -69,7 +76,6 @@ export function ReclamosPage() {
   const MERCADOS = [...new Set(reclamos.map((row) => row.mercado))].sort(
     (a, b) => a.localeCompare(b, 'es-CL'),
   )
-  const [params, setParams] = useSearchParams()
   const [preview, setPreview] = useState<ReclamoListado | null>(null)
   const filtros: FiltrosListado = {
     buscar: params.get('buscar') ?? '',
@@ -145,7 +151,7 @@ export function ReclamosPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
       <PageHeading
         title={esFuncionario ? 'Todos mis casos' : 'Reclamos'}
-        subtitle={`${reclamos.length} activos${resumen ? ` · corte al ${fechaVisible(resumen.fecha_corte)}` : ''}`}
+        subtitle={`${verTerminados ? filteredRows.length : reclamos.length} ${verTerminados ? 'casos' : 'activos'}${resumen ? ` · corte al ${fechaVisible(resumen.fecha_corte)}` : ''}`}
       />
 
       <Glass

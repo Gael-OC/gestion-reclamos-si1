@@ -54,7 +54,7 @@ WHERE r.folio_anterior IS NOT NULL AND r.id_consumidor = c.id_usuario
   AND r.consumidor_correo = c.correo_anterior;
 
 WITH cuentas(nombre, correo, rol) AS (
-    VALUES ('Supervisión académica', 'supervisor@demo.local', 'supervisor')
+    VALUES ('Marcela Contreras', 'supervisor@demo.local', 'supervisor')
     UNION ALL
     SELECT 'Funcionario académico ' || n,
            CASE n WHEN 1 THEN 'funcionario@demo.local' ELSE 'funcionario' || n || '@reclamos.test' END,

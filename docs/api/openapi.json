@@ -928,7 +928,7 @@
           "reclamos"
         ],
         "summary": "Cambiar Estado",
-        "description": "Cambia el estado según el flujo permitido. Ver `docs/api.md`.",
+        "description": "Cambia el estado según el flujo permitido. Ver `docs/api/README.md`.",
         "operationId": "cambiar_estado_api_v1_reclamos__reclamo_id__estado_post",
         "security": [
           {

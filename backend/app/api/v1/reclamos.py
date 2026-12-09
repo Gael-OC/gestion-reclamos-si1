@@ -116,7 +116,7 @@ def cambiar_estado(
     servicio: ReclamosDep,
     presentador: PresentadorDep,
 ) -> ReclamoDetalle:
-    """Cambia el estado según el flujo permitido. Ver `docs/api.md`."""
+    """Cambia el estado según el flujo permitido. Ver `docs/api/README.md`."""
     reclamo = servicio.cambiar_estado(reclamo_id, datos.estado, datos.comentario, usuario)
     return presentador.detalle(reclamo)
 

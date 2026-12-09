@@ -23,7 +23,7 @@ export function accesoDemo(): Plugin {
         new URL('../backend/', import.meta.url),
       )
       const { SI1_CLAVE_DEMO: clave } = loadEnv(
-        'argos-acceso-demo',
+        'acceso-demo',
         carpetaBackend,
         'SI1_',
       )

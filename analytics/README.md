@@ -1,14 +1,15 @@
 # Analítica de gestión de reclamos
 
 Abre [Reclamos.pbip](powerbi/Reclamos.pbip) en Power BI Desktop. El proyecto incluye
-un modelo en modo Importar y cuatro páginas: **Situación y metas**, **Desempeño
-mensual**, **Contexto 2011** y **Conclusiones y mejoras**. La consulta obtiene datos de PostgreSQL mediante el conector nativo.
+un modelo en modo Importar y cinco páginas: **Situación y metas**, **Desempeño
+mensual**, **Contexto 2011**, **Conclusiones y mejoras** y **Reglas de cálculo**.
+La consulta obtiene datos de PostgreSQL mediante el conector nativo.
 Los valores que se muestran corresponden al escenario académico ficticio UCN.
 
 Para trabajar en Windows desde GitHub, clona o descarga el repositorio y abre
 `analytics/powerbi/Reclamos.pbip`. Mantén juntas las carpetas `Reclamos.Report`
 y `Reclamos.SemanticModel`, que el proyecto necesita para abrir. Pide al
-encargado la ficha de conexión de Argos con tu cuenta de lectura.
+encargado la ficha de conexión a la base en AWS RDS con tu cuenta de lectura.
 
 ## Conexión local
 
@@ -30,14 +31,14 @@ encargado la ficha de conexión de Argos con tu cuenta de lectura.
    [02_verificar_kpi.sql](sql/02_verificar_kpi.sql). Las credenciales y cachés
    de Power BI quedan en el equipo que ejecuta Desktop.
 
-Para la defensa en Argos, usa el mismo conector, modo **Importar**, con
+Para la defensa con la base en AWS RDS, usa el mismo conector, modo **Importar**, con
 `Servidor` igual al endpoint de RDS seguido de `:5432` y `BaseDatos` igual a
 `reclamos_si1_demo`. Usa tu cuenta `si1_lector_<nombre>` con autenticación de
 base de datos. El endpoint temporal admite conexiones IPv4 por el puerto `5432`.
 Si Windows
 informa un problema de confianza TLS, instala la CA de RDS que corresponda
 al certificado del servidor y reintenta la conexión cifrada.
-[Preparación en Argos](../docs/defensa.md#usar-la-base-compartida-en-argos)
+[Preparación con RDS](../docs/defensa.md#usar-la-base-compartida-en-aws-rds)
 
 La primera página muestra el corte de la última actualización. La página
 mensual toma el mes actual al corte cuando el selector está vacío. Al escoger
@@ -58,17 +59,24 @@ actualizar la importación de PostgreSQL.
 - **Contexto 2011.** Volumen, proporción acogida y sin respuesta, y reclamos por
   mercado y comuna del histórico regional.
 - **Conclusiones y mejoras.** Tabla con el estado de cada KPI frente a su meta y
-  las conclusiones y propuestas redactadas al corte del 08-12-2026. Si cambian
-  los datos, la tabla se recalcula, pero el texto debe revisarse a mano.
+  seis conclusiones y seis propuestas escritas con medidas DAX (tablas
+  `Conclusiones` y `Propuestas`): las cifras y las recomendaciones se recalculan
+  con cada actualización y no quedan desfasadas respecto de los datos.
+- **Reglas de cálculo.** Una ficha por KPI con su fórmula, la fuente en la base
+  de datos, la actividad del proceso (BPMN) que genera el dato, la meta, el
+  rango de alerta y la frecuencia. Es la tabla `Metas` del modelo.
 
 ## Metas y semáforo
 
 Las metas son una propuesta del grupo para el prototipo académico, no metas
 institucionales. Se definen sobre el plazo de 20 días corridos y una capacidad
 de referencia de 15 casos activos por funcionario. Verde indica que cumple,
-ámbar que está en alerta y rojo que no cumple.
+ámbar que está en alerta y rojo que no cumple. Los umbrales viven como medidas
+en la carpeta «Metas» del modelo (por ejemplo `Meta de resolución (días)` o
+`Alerta de carga`); las tarjetas, los semáforos y los textos de meta se
+derivan de ellas, de modo que cambiar una meta se hace en un solo lugar.
 
-| KPI | Meta | En alerta | Medición |
+| KPI | Meta | En alerta | Frecuencia |
 | --- | --- | --- | --- |
 | 1. Tiempo promedio de resolución | ≤ 15 días | 15 a 20 días | Cierres del mes en curso |
 | 2. Reclamos pendientes | ≤ 15 por funcionario con casos | Hasta 25 % sobre la meta | Al corte |

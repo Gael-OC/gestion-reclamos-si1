@@ -39,7 +39,7 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
 
 ## Recorrido conectado P0
 
-- Hay un solo `AppRouter` para los cuatro perfiles y siempre usa la API: el
+- Hay un solo `AppRouter` para los tres perfiles y siempre usa la API: el
   frontend no tiene datos de muestra propios. Portal y espacio interno guardan
   la sesión en `sessionStorage`.
 - `cliente` representa al consumidor. El alta pública asigna este rol en el
@@ -70,7 +70,7 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
   incluso cuando no hay cierres. El panel interno usa el estado actual para
   priorizar y el informe conserva el corte de su última importación.
 - Para la defensa, FastAPI y Power BI usan una base temporal de PostgreSQL en
-  Argos. FastAPI opera con `si1_app` y las cuentas de Power BI reciben únicamente
+  AWS RDS. FastAPI opera con `si1_app` y las cuentas de Power BI reciben únicamente
   lectura de las vistas analíticas. Las conexiones a RDS exigen TLS. El respaldo
   portátil combina el esquema versionado en Alembic con un volcado de datos.
 
@@ -227,9 +227,11 @@ vistas por perfil y portal de demostración de etapas anteriores.
   (bandeja, por vencer, vencidos, sin responsable y carga para asignar). No
   presenta porcentajes, promedios, metas ni tendencias. Power BI evalúa el
   proceso: calcula los seis KPI con los datos que la web registra en PostgreSQL
-  y sustenta las conclusiones (enunciado 3 y 4.4); las metas y el semáforo se
-  agregan en la fase de Power BI.
-  Por eso se retiró la vista web de Indicadores y los anillos de porcentaje.
+  y sustenta las conclusiones (enunciado 3 y 4.4); las metas, el semáforo, las
+  conclusiones dinámicas y la ficha de cada KPI están implementados en el
+  proyecto de Power BI. Por eso se retiró la vista web de Indicadores, los
+  anillos de porcentaje y el ranking de carga. El cuadro de responsabilidades y
+  la matriz actividad → dato → KPI están en [trazabilidad-kpi.md](trazabilidad-kpi.md).
 - **De la actividad al KPI.** Cada acción guarda los campos que usan los
   indicadores:
 

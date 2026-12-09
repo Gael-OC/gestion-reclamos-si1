@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { NavLink } from 'react-router'
 import { motion, useReducedMotion } from 'motion/react'
-import { Bell, LogOut, type LucideIcon } from 'lucide-react'
+import { LogOut, type LucideIcon } from 'lucide-react'
 import { Avatar } from '@/components/ui/Avatar'
 import { cn } from '@/lib/cn'
 
@@ -17,7 +17,6 @@ type SideRailProps = {
   items: NavItem[]
   usuario: string
   onSalir: () => void
-  mostrarNotificaciones?: boolean
   /** Mantiene el riel centrado en pantalla en vistas con desplazamiento. */
   fija?: boolean
 }
@@ -29,7 +28,6 @@ export function SideRail({
   items,
   usuario,
   onSalir,
-  mostrarNotificaciones = false,
   fija = false,
 }: SideRailProps) {
   const id = useId()
@@ -104,19 +102,6 @@ export function SideRail({
         </ul>
 
         <div className="hidden flex-col items-center gap-3 border-t border-glass-shade pt-3 lg:flex">
-          {mostrarNotificaciones && (
-            <button
-              type="button"
-              aria-label="Notificaciones"
-              className="group relative grid size-12 cursor-pointer place-items-center rounded-full text-ink-muted transition-colors hover:text-ink"
-            >
-              <Bell size={18} strokeWidth={1.6} aria-hidden />
-              <span className="absolute top-3 right-3 size-[7px] rounded-full bg-danger shadow-[0_0_0_2px_var(--color-glass-strong)]" />
-              <span aria-hidden className={tooltip}>
-                Notificaciones
-              </span>
-            </button>
-          )}
           <Avatar name={usuario} size={40} />
           <button
             type="button"

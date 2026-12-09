@@ -141,7 +141,7 @@ function ReclamoDetalle({ reclamoId }: { reclamoId: string }) {
               role="img"
               aria-label={
                 activo
-                  ? `Plazo usado: ${usado} %`
+                  ? `Día ${Math.min(PLAZO_DIAS, Math.max(0, PLAZO_DIAS - dias))} de ${PLAZO_DIAS} del plazo`
                   : 'Caso terminado, sin plazo en curso'
               }
               className="relative size-28"

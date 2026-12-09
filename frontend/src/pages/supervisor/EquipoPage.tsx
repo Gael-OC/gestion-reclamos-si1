@@ -1,13 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, CircleCheck } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
 import { Glass } from '@/components/ui/Glass'
 import { Avatar } from '@/components/ui/Avatar'
 import { Button } from '@/components/ui/Button'
 import { Orb } from '@/components/ui/Orb'
 import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { PageHeading } from '@/components/layout/PageHeading'
-import { GlassBars } from '@/features/dashboard/GlassBars'
 import { AsignarDialog } from '@/features/supervision/AsignarDialog'
 import { useAcciones } from '@/features/datos/acciones'
 import { useReclamos, type Funcionario } from '@/features/datos/context'
@@ -16,13 +15,10 @@ import { mensajeApi } from '@/features/interno/useApiInterna'
 type Orden = 'carga' | 'vencidos'
 type Reasignacion = { desde: Funcionario; cantidad: number }
 
-const iniciales = (nombre: string) =>
-  nombre
-    .split(' ')
-    .map((parte) => parte[0])
-    .join('')
-
-/** Equipo y carga (KPI 5), con los vencidos por responsable (KPI 6). */
+/**
+ * Equipo para decidir a quién asignar o reasignar: solo conteos del corte.
+ * La carga por funcionario con meta y semáforo (KPI 5) se analiza en Power BI.
+ */
 export function EquipoPage() {
   const { equipo, sinAsignar: SIN_ASIGNAR, reclamos } = useReclamos()
   const acciones = useAcciones()
@@ -45,16 +41,9 @@ export function EquipoPage() {
     )
 
   const total = equipo.reduce((suma, persona) => suma + persona.activos, 0)
-  const promedio = total / equipo.length
-  const max = Math.max(1, ...equipo.map((persona) => persona.activos))
   const filas = [...equipo].sort((a, b) =>
     orden === 'carga' ? b.activos - a.activos : b.vencidos - a.vencidos,
   )
-  const porCarga = [...equipo].sort((a, b) => b.activos - a.activos)
-  const mas = porCarga[0]
-  // Mismo orden que el diálogo: primero quien tiene menos casos.
-  const menos = [...equipo].sort((a, b) => a.activos - b.activos)[0]
-  const mover = Math.floor((mas.activos - menos.activos) / 2)
 
   // Casos que se pueden mover: activos del funcionario, sin esperar
   // antecedentes del consumidor (la API no los reasigna en ese estado).
@@ -79,7 +68,7 @@ export function EquipoPage() {
       await acciones.reasignar(
         ids,
         destino.id,
-        `Equilibrio de carga: de ${reasignar.desde.nombre} a ${destino.nombre}.`,
+        `Reasignación de casos: de ${reasignar.desde.nombre} a ${destino.nombre}.`,
       )
       setAviso(
         `Se movieron ${ids.length} casos de ${reasignar.desde.nombre} a ${destino.nombre}.`,
@@ -92,20 +81,10 @@ export function EquipoPage() {
     }
   }
 
-  function abrir(desde: Funcionario, cantidad: number) {
+  function abrir(desde: Funcionario) {
     setFallo('')
-    setReasignar({ desde, cantidad: Math.max(1, cantidad) })
+    setReasignar({ desde, cantidad: 1 })
   }
-
-  const vencidosBarras = [
-    ...[...equipo]
-      .sort((a, b) => b.vencidos - a.vencidos)
-      .map((persona) => ({
-        label: iniciales(persona.nombre),
-        value: persona.vencidos,
-      })),
-    { label: 'Sin asignar', value: SIN_ASIGNAR.vencidos },
-  ]
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
@@ -118,7 +97,7 @@ export function EquipoPage() {
             value={orden}
             onChange={setOrden}
             options={[
-              { value: 'carga', label: 'Más carga' },
+              { value: 'carga', label: 'Más casos' },
               { value: 'vencidos', label: 'Más vencidos' },
             ]}
           />
@@ -133,71 +112,44 @@ export function EquipoPage() {
         </div>
       )}
 
-      <div className="grid flex-1 gap-6 *:min-w-0 md:grid-cols-2 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] compact:gap-4">
+      <div className="grid flex-1 gap-6 *:min-w-0 md:grid-cols-2 lg:grid-cols-3 tall:min-h-0 tall:grid-rows-[minmax(0,1fr)] compact:gap-4">
         <Glass
-          title="Carga por funcionario"
-          subtitle={`Casos activos al corte · la línea es el promedio (${promedio.toLocaleString('es-CL', { maximumFractionDigits: 1 })})`}
-          action={
-            <div className="hidden gap-1.5 xl:flex">
-              <span className="pill pill-brand">
-                <i className="size-2 rounded-full bg-brand" /> Con margen
-              </span>
-              <span className="pill pill-warning">
-                <i className="size-2 rounded-full bg-warning" /> Por vencer
-              </span>
-              <span className="pill pill-danger">
-                <i className="size-2 rounded-full bg-danger" /> Vencido
-              </span>
-            </div>
-          }
+          title="Casos por funcionario"
+          subtitle="Casos activos al corte, para decidir a quién asignar o reasignar"
           className="flex flex-col md:col-span-2 tall:min-h-0 compact:p-4 [&>header]:mb-2"
         >
           <ul className="flex min-h-0 flex-1 flex-col justify-around overflow-y-auto">
             {filas.map((persona) => {
               const margen =
                 persona.activos - persona.porVencer - persona.vencidos
-              const ancho = (n: number) => `${(n / max) * 100}%`
               return (
                 <li
                   key={persona.id}
-                  className="grid grid-cols-[2.25rem_8.5rem_minmax(0,1fr)_2.25rem_auto] items-center gap-3.5 rounded-md px-1.5 py-1.5 hover:bg-glass-tile compact:py-0.5"
+                  className="grid grid-cols-[2.25rem_minmax(0,1fr)_auto_auto] items-center gap-3.5 rounded-md px-1.5 py-2 hover:bg-glass-tile compact:py-1"
                 >
                   <Avatar name={persona.nombre} size={34} />
-                  <span className="truncate font-medium">{persona.nombre}</span>
-                  <span
-                    role="img"
-                    aria-label={`${margen} con margen, ${persona.porVencer} por vencer, ${persona.vencidos} vencidos`}
-                    className="relative flex h-3.5 gap-0.5 rounded-full bg-glass-shade/60"
-                  >
-                    <span
-                      className="h-full rounded-full bg-linear-to-r from-brand-glow to-brand"
-                      style={{ width: ancho(margen) }}
-                    />
-                    <span
-                      className="h-full rounded-full bg-[color-mix(in_srgb,var(--color-warning)_70%,white)]"
-                      style={{ width: ancho(persona.porVencer) }}
-                    />
-                    <span
-                      className="h-full rounded-full bg-danger"
-                      style={{ width: ancho(persona.vencidos) }}
-                    />
-                    <span
-                      aria-hidden
-                      className="absolute -inset-y-1.5 border-l-[1.5px] border-dashed border-ink-muted"
-                      style={{ left: ancho(promedio) }}
-                    />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="truncate font-medium">
+                      {persona.nombre}
+                    </span>
+                    <span className="text-caption text-ink-muted">
+                      {persona.activos} activos · {margen} con margen
+                    </span>
                   </span>
-                  <strong className="text-right font-medium">
-                    {persona.activos}
-                  </strong>
+                  <span className="flex flex-wrap justify-end gap-1.5">
+                    <span className="pill pill-danger">
+                      {persona.vencidos} vencidos
+                    </span>
+                    <span className="pill pill-warning">
+                      {persona.porVencer} por vencer
+                    </span>
+                  </span>
                   <Button
                     size="sm"
                     disabled={
                       equipo.length < 2 || movibles(persona).length === 0
                     }
-                    onClick={() =>
-                      abrir(persona, Math.round(persona.activos - promedio))
-                    }
+                    onClick={() => abrir(persona)}
                   >
                     Reasignar
                   </Button>
@@ -215,7 +167,7 @@ export function EquipoPage() {
             <h2 className="text-title">Sin responsable</h2>
             <p className="text-caption text-ink-muted">
               {SIN_ASIGNAR.ingresados} ingresados · {SIN_ASIGNAR.pendientes}{' '}
-              esperan antecedentes · se cuentan aparte de la carga
+              esperan antecedentes · se cuentan aparte de los casos asignados
             </p>
           </div>
           <Link
@@ -224,94 +176,9 @@ export function EquipoPage() {
           >
             Ir a la bandeja
           </Link>
-        </Glass>
-
-        <Glass
-          title="Vencidos por responsable"
-          subtitle="Plazo superado · requieren gestión"
-          className="flex flex-col tall:min-h-0 compact:p-4 [&>header]:mb-0"
-        >
-          <GlassBars
-            data={vencidosBarras}
-            initialActive={0}
-            tone="danger"
-            className="min-h-40 flex-1"
-          />
-        </Glass>
-
-        <Glass
-          title="Sugerencia para equilibrar"
-          subtitle="Se mueve la mitad de la diferencia entre quien tiene más y menos casos; la línea punteada es el promedio del equipo"
-          className="flex flex-col gap-4 md:col-span-2 tall:min-h-0 compact:gap-2 compact:p-4 [&>header]:mb-0"
-        >
-          <div className="grid flex-1 grid-cols-[1fr_auto_1fr] items-stretch gap-4">
-            {[
-              { persona: mas, despues: mas.activos - mover },
-              null,
-              { persona: menos, despues: menos.activos + mover },
-            ].map((lado, index) =>
-              lado ? (
-                <div
-                  key={lado.persona.id}
-                  className="glass-tile flex flex-col justify-center gap-2.5 px-5 py-3 compact:gap-1.5 compact:py-2"
-                >
-                  <span className="flex items-center gap-3">
-                    <Avatar name={lado.persona.nombre} size={36} />
-                    <span className="font-medium">{lado.persona.nombre}</span>
-                  </span>
-                  <span className="flex items-baseline gap-2">
-                    <s className="text-title text-ink-muted">
-                      {lado.persona.activos}
-                    </s>
-                    <ArrowRight
-                      size={16}
-                      className="text-ink-muted"
-                      aria-hidden
-                    />
-                    <span className="text-metric">{lado.despues}</span>
-                    <span className="text-caption text-ink-muted">casos</span>
-                  </span>
-                  <span className="relative h-2.5 rounded-full bg-glass-shade">
-                    <span
-                      className="block h-full rounded-full bg-linear-to-r from-brand-glow to-brand"
-                      style={{ width: `${(lado.despues / max) * 100}%` }}
-                    />
-                    <span
-                      aria-hidden
-                      title="Promedio del equipo"
-                      className="absolute -inset-y-1.5 border-l-[1.5px] border-dashed border-ink-muted"
-                      style={{ left: `${(promedio / max) * 100}%` }}
-                    />
-                  </span>
-                </div>
-              ) : (
-                <div
-                  key={`flecha-${index}`}
-                  className="flex flex-col items-center justify-center gap-2 text-center"
-                >
-                  <span className="rounded-full bg-ink px-3.5 py-1.5 text-label text-on-ink shadow-ink">
-                    {mover} casos
-                  </span>
-                  <ArrowRight
-                    size={22}
-                    className="text-ink-muted"
-                    aria-hidden
-                  />
-                  <span className="font-mono text-caption text-ink-muted compact:hidden">
-                    ({mas.activos} − {menos.activos}) ÷ 2
-                  </span>
-                  <Button
-                    size="sm"
-                    className="mt-1"
-                    disabled={mover < 1 || movibles(mas).length === 0}
-                    onClick={() => abrir(mas, mover)}
-                  >
-                    Revisar y mover
-                  </Button>
-                </div>
-              ),
-            )}
-          </div>
+          <p className="text-caption text-ink-muted">
+            Carga por funcionario con meta y semáforo: en Power BI
+          </p>
         </Glass>
       </div>
 

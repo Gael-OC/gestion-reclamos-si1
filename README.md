@@ -13,17 +13,17 @@ como caso de estudio a SERNAC Coquimbo.
 - Frontend: React, TypeScript, Vite, Tailwind CSS y React Router; Motion para las transiciones de selección y Lucide para los íconos de la propuesta de sistema de diseño.
 - Backend: Python, FastAPI, Pydantic, SQLAlchemy y Alembic.
 - Base de datos: PostgreSQL 18 mediante Docker Compose local.
-- Analítica: proyecto Power BI en modo Importar con una vista PostgreSQL de solo lectura.
+- Analítica: proyecto Power BI en modo Importar con tres vistas PostgreSQL de solo lectura (`analitica.reclamos_operacionales`, `periodos` y `reclamos_historicos`).
 
 Las dependencias están fijadas en `frontend/package-lock.json` y
 `backend/requirements.txt`. La arquitectura se explica en
-[docs/architecture.md](docs/architecture.md).
+[docs/architecture.md](docs/architecture.md). Qué hace cada sistema y cómo cada actividad del proceso llega a los KPI de Power BI está en [docs/trazabilidad-kpi.md](docs/trazabilidad-kpi.md).
 
 ## Estructura general del repositorio
 
 ```text
 frontend/    Aplicación React, rutas provisionales, estilos y componentes
-backend/     API REST (login, reclamos, asignaciones, seguimiento y plazos), Alembic
+backend/     API REST (login, reclamos, asignaciones, seguimiento y plazos), Alembic y scripts SQL (backend/sql)
 analytics/   Vistas SQL, comprobaciones de KPI y proyecto editable de Power BI
 docs/        Arquitectura, contrato de la API (docs/api/) y acuerdos del grupo
 .github/     Plantilla de pull requests
@@ -281,7 +281,7 @@ conflictos. Las reglas y los pasos para actualizar una rama están en
 
 ## Estado actual del desarrollo
 
-La interfaz (una sola, conectada a la API para los cuatro perfiles) permite
+La interfaz (una sola, conectada a la API para los tres perfiles: consumidor, supervisor y funcionario) permite
 registrar y seguir los casos desde el portal, revisar, asignar y reasignar como
 supervisor, gestionar y cerrar como funcionario, y administrar cuentas internas. La API conserva autenticación JWT, permisos y
 repositorios en memoria o PostgreSQL. El [contrato API](docs/api/README.md) y la

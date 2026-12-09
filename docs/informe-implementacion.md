@@ -51,22 +51,24 @@ una recarga.
 React consume FastAPI por REST. El servidor valida campos, roles y propiedad
 y escribe PostgreSQL a través de repositorios. Power BI importa vistas de
 lectura. El modelo incluye perfil, usuario, estado, reclamo, gestión,
-antecedente, empresa, comuna y clasificación. La carga académica produjo 120
-reclamos, 220 gestiones, 18 usuarios, 12 antecedentes, 12 empresas, 15 comunas y
-10 clasificaciones. Los catálogos de perfil y estado contienen 4 y 7 valores.
+antecedente, empresa, comuna y clasificación. La carga en RDS contiene 13.822
+reclamos (200 del portal simulado y 13.622 históricos de 2011), 506 gestiones,
+17 usuarios, 12 antecedentes, 24 empresas y 15 comunas. Los catálogos de perfil
+y estado contienen 3 y 7 valores: son cerrados por el proceso, por lo que no
+corresponde ampliarlos.
 [Arquitectura](architecture.md) · [Contrato](api/README.md) · [Ejecución](defensa.md)
 
 ## Prueba del proceso
 
 El 7 de diciembre de 2026 se hicieron dos recorridos en Chrome a 1280 × 720
-con la aplicación conectada a PostgreSQL en Argos. El folio `R-2026-000241`
+con la aplicación conectada a PostgreSQL en AWS RDS. El folio `R-2026-000241`
 recibió un antecedente, se asignó y se cerró después de registrar la ausencia de
 respuesta de la empresa. El folio `R-2026-000242` se cerró con respuesta. Ambos
 quedaron cerrados en plazo y en cero días corridos en la vista de lectura.
 Los resultados siguieron visibles tras recargar y reiniciar FastAPI. El portal
 ocultó la nota privada y rechazó el acceso de otra cuenta de consumidor.
 
-Alembic preparó el esquema de Argos y la segunda ejecución del DML no duplicó
+Alembic preparó el esquema de RDS y la segunda ejecución del DML no duplicó
 filas. El DDL también inicializó una segunda base vacía en la prueba local. Los
 cinco usuarios lectores consultaron las vistas mediante TLS. Sus permisos no
 incluyen la tabla de usuarios ni operaciones de escritura sobre reclamos.
@@ -75,7 +77,7 @@ Alembic. La vista analítica recuperó 112 folios, incluidos los dos cierres de
 prueba.
 
 Una migración llevó los 120 folios de la muestra al formato `R-AAAA-NNNNNN`,
-usado también por la app. Argos conservó sus 122 reclamos, el historial y el
+usado también por la app. La base en RDS conservó sus 122 reclamos, el historial y el
 aporte de antecedentes. La vista analítica mantuvo 112 casos y los resultados
 de sus indicadores. El buscador interno acepta las referencias anteriores.
 
@@ -93,12 +95,11 @@ mensual muestra el tiempo medio en días corridos y la proporción de cierres en
 plazo. Ambas medidas usan el mes de cierre y se presentan junto al número de
 folios que las sustentan.
 
-Con la muestra base de Argos al corte del **7 de diciembre de 2026**, 90 reclamos estaban
-activos. Había 30 vencidos, 20 por vencer entre ese día y tres días después, y
-40 con margen. Esos tres grupos suman los 90 activos. Tras diversificar la
-muestra, Camila Rojas tenía 24 casos activos, Diego Muñoz 18, Valentina Soto 11
-y Javier Morales 7. Los nombres son ficticios. Los 60 casos asignados y los
-30 sin asignar completan el total. Para gestionar ese corte, la primera revisión
+Con la muestra ampliada en RDS al corte del **8 de diciembre de 2026**, 105 reclamos
+estaban activos. Había 40 vencidos y 23 por vencer entre ese día y tres días
+después. Cuatro funcionarios tenían 24, 18, 15 y 12 casos, y 36 casos seguían
+sin responsable. Los 80 cierres se reparten entre julio y diciembre, con un
+cumplimiento de plazo mensual entre 50 % y 83 %. Los nombres son ficticios. Para gestionar ese corte, la primera revisión
 debe cruzar atrasos con falta de responsable y abrir los folios que pertenezcan
 a ambos grupos.
 

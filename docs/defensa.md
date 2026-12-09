@@ -3,7 +3,7 @@
 **Sistema de Gestión y Seguimiento de Reclamos**  
 Proyecto académico ficticio de Sistemas de Información, Grupo 03, Universidad Católica del Norte.
 
-## Usar la base compartida en Argos
+## Usar la base compartida en AWS RDS
 
 La defensa usa la instancia `si1-reclamos-demo` en `us-east-1`, base
 `reclamos_si1_demo`. React y FastAPI se ejecutan localmente. FastAPI escribe en
@@ -11,7 +11,7 @@ RDS y Power BI importa las vistas del mismo servidor. La cuenta que administra
 AWS puede consultar el endpoint con:
 
 ```sh
-aws rds describe-db-instances --profile argos --region us-east-1 --db-instance-identifier si1-reclamos-demo --query 'DBInstances[0].Endpoint.Address' --output text
+aws rds describe-db-instances --profile <perfil-aws> --region us-east-1 --db-instance-identifier si1-reclamos-demo --query 'DBInstances[0].Endpoint.Address' --output text
 ```
 
 - El endpoint temporal acepta conexiones IPv4 en el puerto `5432`. Prueba ese
@@ -20,17 +20,17 @@ aws rds describe-db-instances --profile argos --region us-east-1 --db-instance-i
 - La base exige TLS. Para FastAPI y `psql`, usa el endpoint de RDS con
   `sslmode=verify-full` y el [certificado de la región](https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem).
   El migrador es dueño de los objetos del proyecto. `si1_app` obtiene los
-  permisos de operación mediante [04_permisos_argos.sql](../backend/sql/04_permisos_argos.sql).
+  permisos de operación mediante [04_permisos_app.sql](../backend/sql/04_permisos_app.sql).
   Cada integrante usa su propia cuenta lectora `si1_lector_<nombre>` en Power BI.
   Distribuye esas contraseñas por separado del servidor y del nombre de la base.
-- En `backend/.env.argos`, configura `ALMACENAMIENTO=sql`,
+- En `backend/.env.rds`, configura `ALMACENAMIENTO=sql`,
   `CARGAR_DATOS_DEMO=false`, `JWT_SECRET` y `DATABASE_URL` con `si1_app`.
   Aplica `python -m alembic upgrade head` con la conexión del migrador al
   actualizar el esquema.
-  Desde `backend/`, arranca `python -m uvicorn app.main:app --env-file .env.argos`.
+  Desde `backend/`, arranca `python -m uvicorn app.main:app --env-file .env.rds`.
   Desde `frontend/`, usa `VITE_PERFILES_DEMO=true` al ejecutar `npm run dev`
   para entrar con un clic por perfil (Vite ya redirige `/api/v1` a FastAPI). Vite lee
-  `SI1_CLAVE_DEMO` desde `backend/.env.argos-acceso-demo` en el servidor local.
+  `SI1_CLAVE_DEMO` desde `backend/.env.acceso-demo` en el servidor local.
 - Abre el PBIP en Windows con la [conexión de analítica](../analytics/README.md).
   En **Desempeño mensual**, compara el número de folios de la tabla con **Cierres**
   con el selector vacío, con un mes y con dos meses. Incluye un mes sin datos.
@@ -55,7 +55,7 @@ columnas que el volcado completo de RDS agrega al DDL. Para probar la copia:
 3. Ejecuta `pg_restore --data-only --no-owner --no-privileges --exit-on-error`
    con la base local de destino y el archivo de datos. Ejecuta `alembic upgrade head`
    después de restaurar. Luego aplica
-   `analytics/sql/01_fuente_powerbi.sql` y compara conteos y folios con Argos.
+   `analytics/sql/01_fuente_powerbi.sql` y compara conteos y folios con RDS.
 
 ## Preparar datos replicables en local
 
@@ -78,7 +78,7 @@ psql -h 127.0.0.1 -U reclamos -d reclamos -f ../analytics/sql/01_fuente_powerbi.
 
 El [DDL SQL](../backend/sql/01_ddl.sql) es la salida de `alembic upgrade head --sql`.
 Es una vía alternativa para inicializar una base vacía. Elige DDL o Alembic para
-esa inicialización. El DML inserta 120 reclamos sintéticos vinculados a cuentas
+esa inicialización. El DML inserta 120 reclamos sintéticos (`08_ampliar_muestra.sql` suma 80 más) vinculados a cuentas
 y catálogos con folios `R-AAAA-NNNNNN`, igual que los reclamos de la app. En
 una segunda ejecución conserva los folios existentes. Perfil
 (3) y Estado (7) son excepciones por catálogo.
@@ -135,7 +135,7 @@ WHERE folio = 'R-2026-000001';
   entorno, corte y resultado.
 - Abre la aplicación unos minutos antes: la primera carga consulta RDS y en
   desarrollo tarda unos segundos; después la navegación es inmediata.
-- Revisa que en Argos no queden reclamos de ensayo (asuntos como «Ensayo de
+- Revisa que en RDS no queden reclamos de ensayo (asuntos como «Ensayo de
   interoperabilidad SI1» o «reclamo probar»): los cierres en 0 días alteran el
   KPI 1 y el KPI 3 del mes en Power BI.
 - Antes de pulir la presentación visual, prueba la navegación por teclado y la

@@ -4,7 +4,6 @@ import {
   CircleCheck,
   FileSearch,
   Inbox,
-  ListChecks,
   UserPlus,
   Users,
 } from 'lucide-react'
@@ -36,11 +35,6 @@ export const NAV: Record<Exclude<Rol, 'cliente'>, NavItem[]> = {
       label: 'Mis casos',
       icon: BriefcaseBusiness,
       end: true,
-    },
-    {
-      to: '/reclamos?alcance=mios',
-      label: 'Todos mis casos',
-      icon: ListChecks,
     },
     { to: '/funcionario/cerrados', label: 'Cerrados', icon: CircleCheck },
   ],
