@@ -1,29 +1,23 @@
-import { useAuth } from '@/features/auth/context'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
-import { estaActivo, requiereAntecedentes, reclamosDeCliente } from './model'
+import { useReclamos } from '@/features/datos/context'
+import { estaActivo } from './model'
 
+/**
+ * Reclamos del consumidor de la sesión. La API solo entrega los propios;
+ * aquí se ordenan y se separan por situación.
+ */
 export function useMisReclamos() {
-  const { usuario } = useAuth()
-  const {
-    reclamos,
-    historicoCliente,
-    seguimiento,
-    aportarAntecedentes,
-    detalle,
-  } = useReclamosDemo()
-  const propios =
-    usuario?.rol === 'cliente'
-      ? reclamosDeCliente([...reclamos, ...historicoCliente], usuario.id)
-      : []
+  const { reclamos } = useReclamos()
+  const propios = [...reclamos].sort(
+    (a, b) =>
+      b.fechaIngreso.localeCompare(a.fechaIngreso) || b.id.localeCompare(a.id),
+  )
   return {
     reclamos: propios,
     activos: propios.filter(estaActivo),
     cerrados: propios.filter((row) => row.estado === 'cerrado'),
-    pendientes: propios.filter((row) =>
-      requiereAntecedentes(row, seguimiento(row)),
+    // Tras aportar, la API cambia el estado: no queda pendiente.
+    pendientes: propios.filter(
+      (row) => row.estado === 'pendiente_antecedentes',
     ),
-    seguimiento,
-    detalle,
-    aportarAntecedentes,
   }
 }

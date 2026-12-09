@@ -1,7 +1,14 @@
 import type { Estado } from '../estados'
 
 export type ReclamoListado = {
+  /** Folio visible `R-AAAA-NNNNNN`; las rutas de la interfaz lo usan. */
   id: string
+  /** Identificador numérico de la API para detalle y acciones. */
+  apiId: number
+  responsable?: string
+  antecedentesRecibidos?: boolean
+  /** Días corridos desde el ingreso (hasta el cierre si terminó). */
+  diasTranscurridos?: number
   asunto: string
   empresa: string
   mercado: string

@@ -1,56 +1,64 @@
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
-import { estaActivo } from '@/features/cliente/model'
+import { useReclamos } from '@/features/datos/context'
 import type { ReclamoListado } from '@/features/reclamos/listado/model'
-import {
-  aIngreso,
-  EQUIPO,
-  RECIBIDOS_SEMILLA,
-  type IngresoBandeja,
-} from './escenario'
 
-/** Casos activos de cada funcionario según el listado compartido (KPI 5). */
-export function cargaPorResponsable(reclamos: ReclamoListado[]) {
-  const carga = new Map<string, number>()
-  for (const row of reclamos)
-    if (row.responsableId && estaActivo(row))
-      carga.set(row.responsableId, (carga.get(row.responsableId) ?? 0) + 1)
-  return carga
+export type IngresoBandeja = {
+  id: string
+  apiId: number
+  asunto: string
+  empresa: string
+  mercado: string
+  consumidor: string
+  /** Días hasta la fecha límite (negativo si venció). */
+  dias: number
+  fechaIngreso: string
+  tipo: 'nuevo' | 'antecedentes'
+  /** Responsable actual, si el aporte llegó a un caso ya asignado. */
+  responsable?: string
+}
+
+function aIngreso(
+  row: ReclamoListado,
+  tipo: IngresoBandeja['tipo'],
+): IngresoBandeja {
+  return {
+    id: row.id,
+    apiId: row.apiId,
+    asunto: row.asunto,
+    empresa: row.empresa,
+    mercado: row.mercado,
+    consumidor: row.consumidor ?? 'Consumidor',
+    dias: row.diasRestantes ?? 0,
+    fechaIngreso: row.fechaIngreso,
+    tipo,
+    responsable: row.responsable,
+  }
 }
 
 /**
- * Bandeja de revisión calculada desde el estado compartido de la demo: los
- * reclamos ingresados (incluidos los nuevos del portal) y los pendientes de
- * antecedentes que el consumidor ya respondió. Primero los de menor plazo.
+ * Bandeja de revisión del supervisor (actividades 2 a 6 del BPMN): los
+ * ingresos sin responsable y los casos con antecedentes recién aportados por
+ * el consumidor. Primero los de menor plazo.
  */
 export function useBandeja() {
-  const { reclamos, recibidos, detalle } = useReclamosDemo()
-  const devueltos = new Set([...RECIBIDOS_SEMILLA, ...recibidos])
+  const { reclamos, equipo } = useReclamos()
   const ingresos: IngresoBandeja[] = [
     ...reclamos
-      .filter((row) => row.estado === 'ingresado')
+      .filter(
+        (row) =>
+          row.estado === 'ingresado' &&
+          row.responsableId === null &&
+          !row.antecedentesRecibidos,
+      )
       .map((row) => aIngreso(row, 'nuevo')),
     ...reclamos
       .filter(
         (row) =>
-          row.estado === 'pendiente_antecedentes' && devueltos.has(row.id),
+          row.antecedentesRecibidos &&
+          row.estado !== 'cerrado' &&
+          row.estado !== 'anulado',
       )
-      .map((row) => {
-        if (!recibidos.includes(row.id)) return aIngreso(row, 'antecedentes')
-        const ficha = detalle(row.id)
-        return {
-          ...aIngreso(row, 'antecedentes', ficha?.adjuntos ?? []),
-          respuesta: ficha?.historial
-            .filter((evento) => evento.titulo === 'Antecedentes enviados')
-            .at(-1)?.detalle,
-        }
-      }),
+      .map((row) => aIngreso(row, 'antecedentes')),
   ].sort((a, b) => a.dias - b.dias || a.id.localeCompare(b.id))
-
-  const carga = cargaPorResponsable(reclamos)
-  const equipo = EQUIPO.map((persona) => ({
-    ...persona,
-    activos: carga.get(persona.id) ?? persona.activos,
-  }))
 
   return {
     ingresos,

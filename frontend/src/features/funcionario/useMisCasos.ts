@@ -1,142 +1,125 @@
+import { useCallback } from 'react'
 import { useAuth } from '@/features/auth/context'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
-import { PLAZO_DIAS, type Estado } from '@/features/reclamos/estados'
-import { RECLAMOS_DEMO } from '@/features/reclamos/listado/mockData'
-import { tonoPlazo } from '@/features/reclamos/plazo'
-import {
-  CERRADOS,
-  MI_MES,
-  MIS_CASOS,
-  PRIORIDAD,
-  RESULTADOS,
-  type CasoPrioritario,
-  type Resultado,
-} from './escenario'
-import { proximoPaso, type Accion } from './pasos'
-import { hoy } from '@/lib/fechas'
+import { useReclamos } from '@/features/datos/context'
+import { resultadoEmpresa } from '@/features/datos/mapeo'
+import { useApiInterna, useConsulta } from '@/features/interno/useApiInterna'
+import type { Estado } from '@/features/reclamos/estados'
+import type { EventoApi } from '@/services/contratos'
+import { PASO, proximoPaso } from './pasos'
 
-const PASO: Record<Accion, string> = {
-  analizar: 'Analizar caso',
-  solicitar: 'Pedir respuesta a la empresa',
-  respuesta: 'Registrar respuesta',
-  resultado: 'Informar resultado',
+export type CasoPrioritario = {
+  id: string
+  apiId: number
+  asunto: string
+  empresa: string
+  mercado: string
+  estado: Estado
+  dias: number
 }
 
-const activo = (estado: Estado | undefined) =>
-  estado !== undefined && estado !== 'cerrado' && estado !== 'anulado'
-
-/** Días desde hoy hasta una fecha ISO (negativo si ya pasó). */
-const diasHasta = (iso: string) =>
-  Math.round(
-    (new Date(`${iso}T00:00:00`).getTime() - hoy().getTime()) / 86_400_000,
-  )
-
-const SEMILLA = new Map(RECLAMOS_DEMO.map((row) => [row.id, row]))
-const EN_PRIORIDAD = new Set(PRIORIDAD.map((caso) => caso.id))
+const ETAPAS = [
+  { estado: 'asignado', label: 'Asignados', hint: 'Por iniciar' },
+  {
+    estado: 'en_gestion',
+    label: 'En gestión',
+    hint: 'Usted está trabajando en ellos',
+  },
+  {
+    estado: 'esperando_empresa',
+    label: 'Esperando empresa',
+    hint: 'Revise si respondieron',
+  },
+  {
+    estado: 'pendiente_antecedentes',
+    label: 'Esperando consumidor',
+    hint: 'Pidió antecedentes',
+  },
+] as const
 
 /**
- * Casos de la funcionaria con lo ocurrido durante la demo: los que le asignó
- * la supervisión, el paso que sigue en cada uno y los que ya cerró. Las
- * cifras parten del escenario de prueba y se ajustan con esos cambios.
+ * Casos del funcionario de la sesión. La API ya entrega solo los suyos;
+ * aquí se ordenan por plazo y se cuentan por etapa y riesgo (KPI 2, 4 y 6
+ * de su cartera).
  */
 export function useMisCasos() {
   const { usuario } = useAuth()
-  const { reclamos, detalle } = useReclamosDemo()
-  const responsableId = usuario?.responsableId ?? ''
+  const { reclamos } = useReclamos()
+  const mios = reclamos.filter((row) => row.responsableId === usuario?.id)
+  const activos = mios.filter((row) => row.diasRestantes !== null)
 
-  const asignadosEnDemo: CasoPrioritario[] = reclamos
-    .filter(
-      (row) =>
-        row.responsableId === responsableId &&
-        SEMILLA.get(row.id)?.responsableId !== responsableId &&
-        !EN_PRIORIDAD.has(row.id),
-    )
+  const prioridad: CasoPrioritario[] = activos
     .map((row) => ({
       id: row.id,
+      apiId: row.apiId,
       asunto: row.asunto,
       empresa: row.empresa,
       mercado: row.mercado,
       estado: row.estado,
-      dias: diasHasta(row.fechaLimite),
-      paso: '',
-      respuestaEmpresa: false,
+      dias: row.diasRestantes ?? 0,
     }))
-
-  const seguidos = [
-    ...PRIORIDAD.map((caso) => ({ caso, inicial: caso.estado as Estado })),
-    ...asignadosEnDemo.map((caso) => ({ caso, inicial: undefined })),
-  ].map(({ caso, inicial }) => {
-    const ficha = detalle(caso.id)
-    const estado = ficha?.estado ?? caso.estado
-    const respuesta = ficha?.respuestaEmpresa ?? caso.respuestaEmpresa
-    const accion = proximoPaso(
-      estado,
-      respuesta ? 'respuesta' : null,
-      caso.empresa,
-    ).accion
-    const cierre = ficha?.historial
-      .filter((evento) => evento.titulo.startsWith('Caso cerrado'))
-      .at(-1)
-    return {
-      caso: {
-        ...caso,
-        estado,
-        respuestaEmpresa: respuesta,
-        paso: accion ? PASO[accion] : '',
-      },
-      inicial,
-      cierre,
-    }
-  })
-
-  const prioridad = seguidos
-    .filter(({ caso }) => activo(caso.estado))
-    .map(({ caso }) => caso)
     .sort((a, b) => a.dias - b.dias)
 
-  const etapas = MIS_CASOS.etapas.map((etapa) => ({ ...etapa }))
-  let vencidos = MIS_CASOS.vencidos
-  let porVencer = MIS_CASOS.porVencer
-  for (const { caso, inicial } of seguidos) {
-    if (inicial === caso.estado) continue
-    const antes = etapas.find((etapa) => etapa.estado === inicial)
-    const ahora = etapas.find((etapa) => etapa.estado === caso.estado)
-    if (antes) antes.value -= 1
-    if (ahora) ahora.value += 1
-    const tono = tonoPlazo(caso.dias)
-    const delta = (activo(caso.estado) ? 1 : 0) - (activo(inicial) ? 1 : 0)
-    if (tono === 'vencido') vencidos += delta
-    if (tono === 'por_vencer') porVencer += delta
-  }
+  const etapas = ETAPAS.map((etapa) => ({
+    ...etapa,
+    value: activos.filter((row) => row.estado === etapa.estado).length,
+  })).filter(
+    (etapa) => etapa.value > 0 || etapa.estado !== 'pendiente_antecedentes',
+  )
 
-  const cerradosEnDemo = seguidos
-    .filter(
-      ({ caso, inicial }) => caso.estado === 'cerrado' && inicial !== 'cerrado',
-    )
-    .map(({ caso, cierre }) => ({
-      id: caso.id,
-      asunto: caso.asunto,
-      resultado: ((Object.keys(RESULTADOS) as Resultado[]).find((clave) =>
-        cierre?.titulo.endsWith(RESULTADOS[clave]),
-      ) ?? 'total') as Resultado,
-      diasGestion: PLAZO_DIAS - caso.dias,
-      enPlazo: caso.dias >= 0,
+  const cerrados = mios
+    .filter((row) => row.estado === 'cerrado')
+    .map((row) => ({
+      id: row.id,
+      asunto: row.asunto,
+      empresa: row.empresa,
+      fechaCierre: row.fechaCierre ?? row.fechaIngreso,
+      diasGestion: row.diasTranscurridos ?? 0,
+      enPlazo: Boolean(row.cierreEnPlazo),
     }))
+    .sort((a, b) => b.fechaCierre.localeCompare(a.fechaCierre))
 
   return {
-    nombre: MIS_CASOS.nombre,
-    activos: etapas.reduce((total, etapa) => total + etapa.value, 0),
-    vencidos,
-    porVencer,
+    nombre: usuario?.nombre ?? '',
+    activos: activos.length,
+    vencidos: activos.filter((row) => row.atencion === 'vencido').length,
+    porVencer: activos.filter((row) => row.atencion === 'por_vencer').length,
     etapas,
     prioridad,
-    porIniciar: etapas.find((etapa) => etapa.estado === 'asignado')?.value ?? 0,
-    cerrados: [...cerradosEnDemo, ...CERRADOS],
-    mes: {
-      ...MI_MES,
-      cierres: MI_MES.cierres + cerradosEnDemo.length,
-      enPlazo:
-        MI_MES.enPlazo + cerradosEnDemo.filter((caso) => caso.enPlazo).length,
+    porIniciar: activos.filter((row) => row.estado === 'asignado').length,
+    cerrados,
+  }
+}
+
+/**
+ * Paso que sigue en cada caso. En gestión depende de lo último que registró
+ * la empresa, por eso se consulta el seguimiento solo de esos casos.
+ */
+export function usePasos(casos: CasoPrioritario[]) {
+  const solicitar = useApiInterna()
+  const enGestion = casos
+    .filter((caso) => caso.estado === 'en_gestion')
+    .map((caso) => caso.apiId)
+  const clave = enGestion.join(',')
+  const consultar = useCallback(
+    async (signal: AbortSignal) => {
+      const ids = clave ? clave.split(',').map(Number) : []
+      const eventos = await Promise.all(
+        ids.map((id) =>
+          solicitar<EventoApi[]>(`/reclamos/${id}/seguimiento`, { signal }),
+        ),
+      )
+      return new Map(ids.map((id, i) => [id, resultadoEmpresa(eventos[i])]))
     },
+    [clave, solicitar],
+  )
+  const { datos } = useConsulta(consultar)
+  return (caso: CasoPrioritario) => {
+    if (caso.estado === 'en_gestion' && !datos) return '…'
+    const accion = proximoPaso(
+      caso.estado,
+      datos?.get(caso.apiId) ?? null,
+      caso.empresa,
+    ).accion
+    return accion ? PASO[accion] : ''
   }
 }

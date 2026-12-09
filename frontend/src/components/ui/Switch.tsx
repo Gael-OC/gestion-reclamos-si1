@@ -6,6 +6,7 @@ type SwitchProps = {
   /** Nombre accesible si no hay texto asociado con aria-labelledby. */
   label?: string
   labelledBy?: string
+  disabled?: boolean
   className?: string
 }
 
@@ -18,6 +19,7 @@ export function Switch({
   onChange,
   label,
   labelledBy,
+  disabled,
   className,
 }: SwitchProps) {
   return (
@@ -27,9 +29,10 @@ export function Switch({
       aria-checked={checked}
       aria-label={label}
       aria-labelledby={labelledBy}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full p-[0.1875rem] transition-colors duration-300',
+        'relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center disabled:cursor-not-allowed disabled:opacity-60 rounded-full p-[0.1875rem] transition-colors duration-300',
         checked ? 'bg-brand-glow' : 'bg-sky-acero',
         className,
       )}

@@ -17,7 +17,6 @@ AHORA = datetime(2026, 10, 26, 15, 0, tzinfo=ZoneInfo("America/Santiago"))
 
 CONTRASENA_PRUEBA = token_urlsafe(24)
 
-ADMIN = "admin@reclamos.test"
 SUPERVISOR = "supervisor@reclamos.test"
 FUNCIONARIO_1 = "funcionario1@reclamos.test"
 FUNCIONARIO_2 = "funcionario2@reclamos.test"

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Orb } from '@/components/ui/Orb'
-import { alertasPlazo } from '@/features/dashboard/mockData'
+import { useReclamos } from '@/features/datos/context'
 import { cn } from '@/lib/cn'
 
 type PlazosEnRiesgoProps = {
@@ -10,22 +10,23 @@ type PlazosEnRiesgoProps = {
 }
 
 /**
- * KPI 6 y KPI 4 como dos burbujas; cada una abre el listado filtrado por su
- * propia alerta (vencidos o por vencer).
+ * KPI 6 y KPI 4 como dos burbujas, con los conteos que entrega
+ * `GET /plazos/resumen`. Cada una abre el listado filtrado por su alerta.
  */
 export function PlazosEnRiesgo({ size = 7.5, className }: PlazosEnRiesgoProps) {
+  const { resumen } = useReclamos()
   const burbujas = [
     {
       to: '/reclamos?atencion=vencidos',
       tone: 'danger' as const,
-      value: alertasPlazo.vencidos,
+      value: resumen?.vencidos ?? 0,
       label: 'vencidos',
       color: 'text-danger',
     },
     {
       to: '/reclamos?atencion=por_vencer',
       tone: 'warning' as const,
-      value: alertasPlazo.proximos,
+      value: resumen?.por_vencer ?? 0,
       label: 'vencen en 0–3 días',
       color: 'text-warning',
     },

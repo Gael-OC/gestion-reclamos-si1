@@ -264,5 +264,26 @@ UPDATE reclamo
 
 UPDATE alembic_version SET version_num='a83d41c7e692' WHERE alembic_version.version_num = '90ad21b48a2e';
 
+-- Running upgrade a83d41c7e692 -> b5e1c2d3f4a6
+
+DELETE FROM usuario u
+        USING perfil p
+        WHERE u.id_perfil = p.id_perfil AND p.nombre = 'administrador'
+          AND NOT EXISTS (SELECT 1 FROM reclamo r
+                          WHERE u.id_usuario IN (r.id_consumidor, r.id_responsable,
+                                                 r.registrado_por_id))
+          AND NOT EXISTS (SELECT 1 FROM gestion g
+                          WHERE u.id_usuario IN (g.id_usuario, g.id_funcionario_anterior,
+                                                 g.id_funcionario_nuevo))
+          AND NOT EXISTS (SELECT 1 FROM antecedente a WHERE a.id_autor = u.id_usuario);
+
+UPDATE usuario
+        SET id_perfil = (SELECT id_perfil FROM perfil WHERE nombre = 'supervisor')
+        WHERE id_perfil = (SELECT id_perfil FROM perfil WHERE nombre = 'administrador');
+
+DELETE FROM perfil WHERE nombre = 'administrador';
+
+UPDATE alembic_version SET version_num='b5e1c2d3f4a6' WHERE alembic_version.version_num = 'a83d41c7e692';
+
 COMMIT;
 

@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "30D"
+                  "Value": "24D"
                 }
               }
             },
@@ -48,8 +48,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#067A78'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Reclamos"
+                        }
+                      },
+                      "Property": "Color cumplimiento"
                     }
                   }
                 }
@@ -214,14 +219,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Cierres dentro del plazo'"
+                  "Value": "'En plazo · meta ≥ 90 %'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "13D"
                 }
               }
             },

@@ -1,114 +1,112 @@
-import { lazy, Suspense } from 'react'
-import {
-  BrowserRouter,
-  Navigate,
-  Route,
-  Routes,
-  useLocation,
-} from 'react-router'
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { AppShell } from '@/components/layout/AppShell'
-import { ReclamosPage } from '@/pages/ReclamosPage'
-import { LoginPage } from '@/pages/LoginPage'
-import { PlaceholderPage } from '@/pages/PlaceholderPage'
-import { ReclamosDemoProvider } from '@/features/reclamos/demo/ReclamosDemoProvider'
-import { AuthProvider } from '@/features/auth/AuthProvider'
+import { AuthApiProvider } from '@/features/auth/AuthApiProvider'
+import { useAuth } from '@/features/auth/context'
 import { InicioPorSesion, RequireRole } from '@/features/auth/RequireRole'
 import { ClienteLayout } from '@/features/cliente/ClienteLayout'
+import { ReclamosProvider } from '@/features/datos/ReclamosProvider'
+import { LoginPage } from '@/pages/LoginPage'
+import { PlaceholderPage } from '@/pages/PlaceholderPage'
 import { RegistroClientePage } from '@/pages/RegistroClientePage'
-import { RecuperarAccesoPage } from '@/pages/RecuperarAccesoPage'
-import { ClienteInicioPage } from '@/pages/ClienteInicioPage'
-import { ClienteReclamosPage } from '@/pages/ClienteReclamosPage'
-import { ClienteNuevoReclamoPage } from '@/pages/ClienteNuevoReclamoPage'
-import { ClienteDetallePage } from '@/pages/ClienteDetallePage'
-import { ClienteCuentaPage } from '@/pages/ClienteCuentaPage'
-import { apiConfigurada } from '@/services/api'
-import { RouterInterno } from './RouterInterno'
 
-const InicioPage = lazy(() =>
-  import('@/pages/supervisor/InicioPage').then((m) => ({
-    default: m.InicioPage,
-  })),
+const vista = <T extends Record<string, unknown>>(
+  cargar: () => Promise<T>,
+  nombre: keyof T,
+) =>
+  lazy(() =>
+    cargar().then((m) => ({
+      default: m[nombre] as ComponentType,
+    })),
+  )
+
+const InicioPage = vista(
+  () => import('@/pages/supervisor/InicioPage'),
+  'InicioPage',
 )
-const BandejaPage = lazy(() =>
-  import('@/pages/supervisor/BandejaPage').then((m) => ({
-    default: m.BandejaPage,
-  })),
+const BandejaPage = vista(
+  () => import('@/pages/supervisor/BandejaPage'),
+  'BandejaPage',
 )
-const EquipoPage = lazy(() =>
-  import('@/pages/supervisor/EquipoPage').then((m) => ({
-    default: m.EquipoPage,
-  })),
+const EquipoPage = vista(
+  () => import('@/pages/supervisor/EquipoPage'),
+  'EquipoPage',
 )
-const ReclamoDetallePage = lazy(() =>
-  import('@/pages/supervisor/ReclamoDetallePage').then((m) => ({
-    default: m.ReclamoDetallePage,
-  })),
+const UsuariosPage = vista(
+  () => import('@/pages/supervisor/UsuariosPage'),
+  'UsuariosPage',
 )
-const IndicadoresPage = lazy(() =>
-  import('@/pages/supervisor/IndicadoresPage').then((m) => ({
-    default: m.IndicadoresPage,
-  })),
+const ReclamoDetallePage = vista(
+  () => import('@/pages/supervisor/ReclamoDetallePage'),
+  'ReclamoDetallePage',
 )
-const UsuariosPage = lazy(() =>
-  import('@/pages/supervisor/UsuariosPage').then((m) => ({
-    default: m.UsuariosPage,
-  })),
+const ReclamosPage = vista(() => import('@/pages/ReclamosPage'), 'ReclamosPage')
+const MisCasosPage = vista(
+  () => import('@/pages/funcionario/MisCasosPage'),
+  'MisCasosPage',
 )
-const ConfiguracionPage = lazy(() =>
-  import('@/pages/supervisor/ConfiguracionPage').then((m) => ({
-    default: m.ConfiguracionPage,
-  })),
+const CasoPage = vista(() => import('@/pages/funcionario/CasoPage'), 'CasoPage')
+const CerradosPage = vista(
+  () => import('@/pages/funcionario/CerradosPage'),
+  'CerradosPage',
 )
-const MisCasosPage = lazy(() =>
-  import('@/pages/funcionario/MisCasosPage').then((m) => ({
-    default: m.MisCasosPage,
-  })),
+const ClienteInicioPage = vista(
+  () => import('@/pages/ClienteInicioPage'),
+  'ClienteInicioPage',
 )
-const CasoPage = lazy(() =>
-  import('@/pages/funcionario/CasoPage').then((m) => ({ default: m.CasoPage })),
+const ClienteReclamosPage = vista(
+  () => import('@/pages/ClienteReclamosPage'),
+  'ClienteReclamosPage',
 )
-const CerradosPage = lazy(() =>
-  import('@/pages/funcionario/CerradosPage').then((m) => ({
-    default: m.CerradosPage,
-  })),
+const ClienteNuevoReclamoPage = vista(
+  () => import('@/pages/ClienteNuevoReclamoPage'),
+  'ClienteNuevoReclamoPage',
+)
+const ClienteDetallePage = vista(
+  () => import('@/pages/ClienteDetallePage'),
+  'ClienteDetallePage',
+)
+const ClienteCuentaPage = vista(
+  () => import('@/pages/ClienteCuentaPage'),
+  'ClienteCuentaPage',
 )
 
-function PortalAnterior() {
-  const { pathname, search, hash } = useLocation()
+/** Los datos de una sesión no se mezclan con los de la siguiente. */
+function DatosDeSesion({ children }: { children: ReactNode }) {
+  const { usuario } = useAuth()
   return (
-    <Navigate
-      to={`${pathname.replace(/^\/cliente(?=\/|$)/, '/portal')}${search}${hash}`}
-      replace
-    />
+    <ReclamosProvider key={usuario?.id ?? 'sin-sesion'}>
+      {children}
+    </ReclamosProvider>
   )
 }
 
+const cargando = (
+  <div
+    role="status"
+    className="grid min-h-dvh place-items-center text-body text-ink-muted"
+  >
+    Cargando vista…
+  </div>
+)
+
+/**
+ * Rutas por perfil. Toda la información proviene de la API REST; el
+ * frontend no guarda datos de negocio propios.
+ */
 export function AppRouter() {
-  if (apiConfigurada) return <RouterInterno />
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ReclamosDemoProvider>
-          <Suspense
-            fallback={
-              <div
-                role="status"
-                className="grid min-h-dvh place-items-center text-body text-ink-muted"
-              >
-                Cargando vista…
-              </div>
-            }
-          >
+      <AuthApiProvider>
+        <DatosDeSesion>
+          <Suspense fallback={cargando}>
             <Routes>
               <Route element={<AppShell />}>
                 <Route path="/" element={<InicioPorSesion />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/registro" element={<RegistroClientePage />} />
-                <Route
-                  path="/recuperar-acceso"
-                  element={<RecuperarAccesoPage />}
-                />
+
                 <Route element={<RequireRole roles={['cliente']} />}>
                   <Route path="/portal" element={<ClienteLayout />}>
                     <Route index element={<ClienteInicioPage />} />
@@ -127,8 +125,8 @@ export function AppRouter() {
                       element={<PlaceholderPage title="Página no encontrada" />}
                     />
                   </Route>
-                  <Route path="/cliente/*" element={<PortalAnterior />} />
                 </Route>
+
                 <Route
                   element={
                     <RequireRole roles={['supervisor', 'funcionario']} />
@@ -146,16 +144,12 @@ export function AppRouter() {
                         element={<EquipoPage />}
                       />
                       <Route
-                        path="/supervisor/indicadores"
-                        element={<IndicadoresPage />}
+                        path="/reclamos/:reclamoId"
+                        element={<ReclamoDetallePage />}
                       />
                       <Route
                         path="/supervisor/usuarios"
                         element={<UsuariosPage />}
-                      />
-                      <Route
-                        path="/supervisor/configuracion"
-                        element={<ConfiguracionPage />}
                       />
                     </Route>
                     <Route element={<RequireRole roles={['funcionario']} />}>
@@ -169,46 +163,15 @@ export function AppRouter() {
                         element={<CerradosPage />}
                       />
                     </Route>
-
                     <Route path="/reclamos" element={<ReclamosPage />} />
-                    <Route element={<RequireRole roles={['supervisor']} />}>
-                      <Route
-                        path="/reclamos/nuevo"
-                        element={<Navigate to="/supervisor/bandeja" replace />}
-                      />
-                      <Route
-                        path="/reclamos/:reclamoId"
-                        element={<ReclamoDetallePage />}
-                      />
-                      <Route
-                        path="/dashboard"
-                        element={<Navigate to="/supervisor" replace />}
-                      />
-                      <Route
-                        path="/indicadores"
-                        element={
-                          <Navigate to="/supervisor/indicadores" replace />
-                        }
-                      />
-                      <Route
-                        path="/asignaciones"
-                        element={<Navigate to="/supervisor/equipo" replace />}
-                      />
-                      <Route
-                        path="/configuracion"
-                        element={
-                          <Navigate to="/supervisor/configuracion" replace />
-                        }
-                      />
-                    </Route>
                   </Route>
                 </Route>
-                <Route path="*" element={<InicioPorSesion />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>
           </Suspense>
-        </ReclamosDemoProvider>
-      </AuthProvider>
+        </DatosDeSesion>
+      </AuthApiProvider>
     </BrowserRouter>
   )
 }

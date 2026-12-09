@@ -40,7 +40,7 @@
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "30D"
+                  "Value": "24D"
                 }
               }
             },
@@ -48,8 +48,13 @@
               "solid": {
                 "color": {
                   "expr": {
-                    "Literal": {
-                      "Value": "'#2355A3'"
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "Reclamos"
+                        }
+                      },
+                      "Property": "Color resolución"
                     }
                   }
                 }
@@ -214,14 +219,14 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Tiempo promedio'"
+                  "Value": "'Tiempo promedio · meta ≤ 15 días'"
                 }
               }
             },
             "fontSize": {
               "expr": {
                 "Literal": {
-                  "Value": "15D"
+                  "Value": "13D"
                 }
               }
             },

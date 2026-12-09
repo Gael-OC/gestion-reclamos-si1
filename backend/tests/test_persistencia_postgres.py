@@ -16,7 +16,6 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateSchema, DropSchema
 from utilidades import (
-    ADMIN,
     AHORA,
     CONTRASENA_PRUEBA,
     FUNCIONARIO_1,
@@ -71,12 +70,11 @@ class PruebaPostgreSQL(PruebaAPI):
     def test_reclamo_usuarios_historial_y_sesion_sobreviven_al_reinicio(self) -> None:
         texto = "La empresa confirmó la devolución y el consumidor recibió la respuesta."
         with TestClient(create_app(self.config, reloj=self.reloj)) as self.client:
-            admin = self.token(ADMIN)
             supervisor = self.token(SUPERVISOR)
             correo = "persona.sql@reclamos.test"
             alta = self.client.post(
                 "/api/v1/usuarios",
-                headers=admin,
+                headers=supervisor,
                 json={
                     "nombre": "Persona de prueba",
                     "correo": correo,
@@ -88,7 +86,7 @@ class PruebaPostgreSQL(PruebaAPI):
             usuario_id = alta.json()["id"]
             duplicado = self.client.post(
                 "/api/v1/usuarios",
-                headers=admin,
+                headers=supervisor,
                 json={
                     "nombre": "Persona duplicada",
                     "correo": correo.upper(),
@@ -99,7 +97,7 @@ class PruebaPostgreSQL(PruebaAPI):
             self.assertEqual(duplicado.status_code, 409, duplicado.text)
             self.assertEqual(
                 self.client.patch(
-                    f"/api/v1/usuarios/{usuario_id}", headers=admin, json={"activo": False}
+                    f"/api/v1/usuarios/{usuario_id}", headers=supervisor, json={"activo": False}
                 ).status_code,
                 200,
             )

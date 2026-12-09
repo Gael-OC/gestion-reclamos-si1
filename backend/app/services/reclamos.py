@@ -94,7 +94,7 @@ class ServicioReclamos(Servicio):
     # ---- Comandos --------------------------------------------------------------
 
     def crear(self, datos: ReclamoCrear, usuario: Usuario) -> Reclamo:
-        permisos.exigir_rol(usuario, Rol.ADMINISTRADOR, Rol.SUPERVISOR, Rol.FUNCIONARIO)
+        permisos.exigir_rol(usuario, Rol.SUPERVISOR, Rol.FUNCIONARIO)
         return self._crear(datos, usuario)
 
     def crear_portal(self, datos: ReclamoPortalCrear, usuario: Usuario) -> Reclamo:
@@ -172,7 +172,7 @@ class ServicioReclamos(Servicio):
     ) -> Reclamo:
         reclamo = self._operable(reclamo_id, usuario)
         if nuevo == EstadoReclamo.ANULADO:
-            permisos.exigir_rol(usuario, Rol.ADMINISTRADOR, Rol.SUPERVISOR)
+            permisos.exigir_rol(usuario, Rol.SUPERVISOR)
         if nuevo == EstadoReclamo.ASIGNADO:
             raise Conflicto("Para asignar un reclamo usa el endpoint de asignación.")
         comunicable = nuevo in (
@@ -234,7 +234,7 @@ class ServicioReclamos(Servicio):
         )[0]
 
     def revisar_antecedentes(self, reclamo_id: int, usuario: Usuario) -> Reclamo:
-        permisos.exigir_rol(usuario, Rol.SUPERVISOR, Rol.ADMINISTRADOR)
+        permisos.exigir_rol(usuario, Rol.SUPERVISOR)
         reclamo = self._operable(reclamo_id, usuario)
         if not reclamo.antecedentes_recibidos or reclamo.funcionario_id is None:
             raise Conflicto("Corresponde revisar los antecedentes de un caso con responsable.")

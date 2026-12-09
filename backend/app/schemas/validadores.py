@@ -30,4 +30,3 @@ def normalizar_correo(valor: str) -> str:
 
 Rut = Annotated[str, AfterValidator(normalizar_rut)]
 Correo = Annotated[str, StringConstraints(max_length=254), AfterValidator(normalizar_correo)]
-Texto = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]

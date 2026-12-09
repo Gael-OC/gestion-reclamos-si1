@@ -12,7 +12,7 @@ class ServicioAsignaciones(Servicio):
     def asignar(
         self, reclamo_id: int, funcionario_id: int, motivo: str | None, actor: Usuario
     ) -> Reclamo:
-        permisos.exigir_rol(actor, Rol.ADMINISTRADOR, Rol.SUPERVISOR)
+        permisos.exigir_rol(actor, Rol.SUPERVISOR)
         reclamos = ServicioReclamos(self.repos, self.reloj, self.settings)
         reclamo = reclamos.obtener(reclamo_id, actor, bloquear=True)
         if not reclamo.estado.es_activo:
@@ -54,7 +54,7 @@ class ServicioAsignaciones(Servicio):
 
     def carga(self, actor: Usuario) -> list[tuple[Usuario, int]]:
         """Funcionarios activos con su cantidad de reclamos activos, de mayor a menor."""
-        permisos.exigir_rol(actor, Rol.ADMINISTRADOR, Rol.SUPERVISOR)
+        permisos.exigir_rol(actor, Rol.SUPERVISOR)
         conteo = self.repos.reclamos.contar_activos_por_funcionario()
         funcionarios = self.repos.usuarios.listar(rol=Rol.FUNCIONARIO, activo=True)
         filas = [(f, conteo.get(f.id, 0)) for f in funcionarios]

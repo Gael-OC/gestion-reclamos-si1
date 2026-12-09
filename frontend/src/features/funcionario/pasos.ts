@@ -76,3 +76,21 @@ export function proximoPaso(
     boton: 'Pedir respuesta',
   }
 }
+
+export type Resultado = 'total' | 'parcial' | 'sin_solucion' | 'sin_respuesta'
+
+/** Resultados con que se informa el cierre al consumidor (actividad 10). */
+export const RESULTADOS: Record<Resultado, string> = {
+  total: 'Solución total',
+  parcial: 'Solución parcial',
+  sin_solucion: 'Sin solución',
+  sin_respuesta: 'Sin respuesta',
+}
+
+/** Nombre corto del paso para listas (Mis casos). */
+export const PASO: Record<Accion, string> = {
+  analizar: 'Analizar caso',
+  solicitar: 'Pedir respuesta a la empresa',
+  respuesta: 'Registrar respuesta',
+  resultado: 'Informar resultado',
+}

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   ArrowLeft,
@@ -13,16 +14,25 @@ import { Glass } from '@/components/ui/Glass'
 import { EstadoBadge } from '@/features/reclamos/EstadoBadge'
 import { PlazoChip } from '@/features/reclamos/PlazoChip'
 import { fechaVisible } from '@/features/reclamos/listado/model'
-import { useMisReclamos } from '@/features/cliente/useMisReclamos'
-import { estaActivo, requiereAntecedentes } from '@/features/cliente/model'
+import { useDetalle } from '@/features/datos/acciones'
+import { aEventosCliente } from '@/features/datos/mapeo'
+import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
+import { estaActivo } from '@/features/cliente/model'
 import { AportarAntecedentes } from '@/features/cliente/AportarAntecedentes'
 import { ETAPAS, indiceEtapa } from '@/features/cliente/etapas'
 import { cn } from '@/lib/cn'
 
 export function ClienteDetallePage() {
   const { reclamoId } = useParams()
-  const { reclamos, seguimiento, detalle } = useMisReclamos()
-  const reclamo = reclamos.find((row) => row.id === reclamoId)
+  const {
+    fila: reclamo,
+    caso,
+    eventos: crudos,
+    noEncontrado,
+    error,
+    recargar,
+  } = useDetalle(reclamoId)
+  const [enviado, setEnviado] = useState(false)
   const volver = (
     <Link
       to="/portal/reclamos"
@@ -32,7 +42,9 @@ export function ClienteDetallePage() {
       Volver a mis reclamos
     </Link>
   )
-  if (!reclamo)
+  if (!noEncontrado && !caso)
+    return <EstadoConsulta error={error} recargar={recargar} />
+  if (!reclamo || !caso)
     return (
       <div className="space-y-6">
         {volver}
@@ -46,9 +58,8 @@ export function ClienteDetallePage() {
         </Glass>
       </div>
     )
-  const eventos = seguimiento(reclamo)
-  const ficha = detalle(reclamo.id)
-  const pendiente = requiereAntecedentes(reclamo, eventos)
+  const eventos = aEventosCliente(crudos)
+  const pendiente = caso.estado === 'pendiente_antecedentes'
   const etapaActual = indiceEtapa(reclamo.estado)
   return (
     <div className="flex flex-col gap-6">
@@ -102,6 +113,15 @@ export function ClienteDetallePage() {
           </ol>
         )}
       </Glass>
+      {enviado && !pendiente && (
+        <p
+          role="status"
+          className="glass-strong flex items-center gap-2.5 self-start rounded-full px-4 py-2 text-caption font-medium text-success"
+        >
+          <CircleCheck size={16} aria-hidden /> Recibimos tus antecedentes. El
+          equipo los revisará y tu caso seguirá avanzando.
+        </p>
+      )}
       {pendiente && (
         <Glass className="flex items-start gap-3 border border-warning/20">
           <MessageSquareText
@@ -112,7 +132,10 @@ export function ClienteDetallePage() {
           <div>
             <h2 className="text-title">Tu caso necesita más antecedentes</h2>
             <p className="mt-2 text-body text-ink-muted">
-              {eventos.find((item) => item.tipo === 'solicitud')?.descripcion}
+              {
+                [...eventos].reverse().find((item) => item.tipo === 'solicitud')
+                  ?.descripcion
+              }
             </p>
             <a
               href="#aportar-antecedentes"
@@ -123,7 +146,7 @@ export function ClienteDetallePage() {
           </div>
         </Glass>
       )}
-      {reclamo.resultado && (
+      {caso.resultado && (
         <Glass className="flex items-start gap-3">
           {reclamo.estado === 'anulado' ? (
             <Ban
@@ -144,7 +167,7 @@ export function ClienteDetallePage() {
                 ? 'Reclamo anulado'
                 : 'Resultado del reclamo'}
             </h2>
-            <p className="mt-2 text-body text-ink-muted">{reclamo.resultado}</p>
+            <p className="mt-2 text-body text-ink-muted">{caso.resultado}</p>
           </div>
         </Glass>
       )}
@@ -152,8 +175,7 @@ export function ClienteDetallePage() {
         <div className="min-w-0 space-y-6">
           <Glass title="Antecedentes del reclamo">
             <p className="text-body whitespace-pre-wrap break-words text-ink-muted">
-              {reclamo.descripcion ||
-                'Revisión de los antecedentes entregados al registrar el caso.'}
+              {caso.descripcion}
             </p>
             <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-glass-shade pt-5">
               <div>
@@ -164,7 +186,9 @@ export function ClienteDetallePage() {
               </div>
               <div>
                 <dt className="text-caption text-ink-muted">Comuna</dt>
-                <dd className="mt-1 text-label">{reclamo.comuna}</dd>
+                <dd className="mt-1 text-label">
+                  {caso.comuna ?? 'Sin comuna'}
+                </dd>
               </div>
               <div>
                 <dt className="text-caption text-ink-muted">Mercado</dt>
@@ -189,26 +213,17 @@ export function ClienteDetallePage() {
                 </div>
               )}
             </dl>
-            {Boolean(ficha?.adjuntos.length) && (
-              <div className="mt-5 border-t border-glass-shade pt-5">
-                <h3 className="text-label">Documentos del caso</h3>
-                <ul className="mt-3 space-y-2">
-                  {ficha?.adjuntos.map((nombre, index) => (
-                    <li
-                      key={`${nombre}-${index}`}
-                      className="flex items-center gap-2 text-body text-ink-muted"
-                    >
-                      <Paperclip size={15} className="shrink-0" aria-hidden />
-                      <span className="break-all">{nombre}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
           </Glass>
-          {estaActivo(reclamo) && (
+          {pendiente && (
             <div id="aportar-antecedentes" className="scroll-mt-6">
-              <AportarAntecedentes key={reclamo.id} reclamoId={reclamo.id} />
+              <AportarAntecedentes
+                key={reclamo.id}
+                apiId={reclamo.apiId}
+                onEnviado={() => {
+                  setEnviado(true)
+                  recargar()
+                }}
+              />
             </div>
           )}
         </div>

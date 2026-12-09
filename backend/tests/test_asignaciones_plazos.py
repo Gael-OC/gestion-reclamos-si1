@@ -1,6 +1,6 @@
 import unittest
 
-from utilidades import ADMIN, FUNCIONARIO_1, FUNCIONARIO_2, SUPERVISOR, PruebaAPI
+from utilidades import FUNCIONARIO_1, FUNCIONARIO_2, SUPERVISOR, PruebaAPI
 
 
 class AsignacionesTest(PruebaAPI):
@@ -36,7 +36,7 @@ class AsignacionesTest(PruebaAPI):
         url = f"/api/v1/reclamos/{reclamo['id']}/asignacion"
 
         # Solo a funcionarios activos.
-        destino = {"funcionario_id": self.usuario_id(ADMIN)}
+        destino = {"funcionario_id": self.usuario_id(SUPERVISOR)}
         self.assertEqual(self.client.post(url, json=destino, headers=supervisor).status_code, 422)
         # Un funcionario no asigna.
         destino = {"funcionario_id": self.usuario_id(FUNCIONARIO_2)}

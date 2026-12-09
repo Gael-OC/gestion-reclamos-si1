@@ -32,7 +32,6 @@ Para cargar estos usuarios, define `CARGAR_DATOS_DEMO=true` y
 
 | Correo                       | Rol           |
 | ---------------------------- | ------------- |
-| `admin@reclamos.test`        | administrador |
 | `supervisor@reclamos.test`   | supervisor    |
 | `funcionario1@reclamos.test` | funcionario   |
 | `funcionario2@reclamos.test` | funcionario   |
@@ -50,31 +49,31 @@ cuando la tabla de usuarios está vacía y se conservan entre reinicios.
 | POST   | `/auth/login`                | público        | Iniciar sesión                                              |
 | POST   | `/auth/registro`             | público        | Alta y sesión de consumidor                                 |
 | GET    | `/auth/me`                   | todos          | Usuario actual y su rol                                     |
-| GET    | `/usuarios?rol=&activo=`     | admin, superv. | Listar usuarios (asignables: `rol=funcionario&activo=true`) |
-| POST   | `/usuarios`                  | admin          | Crear usuario                                               |
-| PATCH  | `/usuarios/{id}`             | admin          | Cambiar nombre, rol, activo o contraseña                    |
+| GET    | `/usuarios?rol=&activo=`     | supervisor     | Listar usuarios (asignables: `rol=funcionario&activo=true`) |
+| POST   | `/usuarios`                  | supervisor     | Crear usuario                                               |
+| PATCH  | `/usuarios/{id}`             | supervisor     | Cambiar nombre, rol, activo o contraseña                    |
 | GET    | `/reclamos`                  | todos\*        | Listado paginado con filtros                                |
 | POST   | `/reclamos`                  | internos      | Registrar un ingreso interno (queda `ingresado`)           |
 | POST   | `/reclamos/portal`           | consumidor    | Registrar un caso propio (queda `ingresado`)                |
 | GET    | `/reclamos/{id}`             | todos\*        | Detalle                                                     |
 | PATCH  | `/reclamos/{id}`             | gestor o asig. | Corregir datos de un reclamo activo                         |
 | POST   | `/reclamos/{id}/estado`      | gestor o asig. | Cambiar estado según el flujo                               |
-| POST   | `/reclamos/{id}/asignacion`  | admin, superv. | Asignar o reasignar funcionario                             |
+| POST   | `/reclamos/{id}/asignacion`  | supervisor     | Asignar o reasignar funcionario                             |
 | POST   | `/reclamos/{id}/gestiones`   | gestor o asig. | Registrar una gestión (nota, llamada, oficio)               |
 | POST   | `/reclamos/{id}/antecedentes`| consumidor     | Responder con texto a una solicitud abierta de su caso     |
-| POST   | `/reclamos/{id}/revision`    | admin, superv. | Confirmar revisión de un aporte en un caso con responsable |
+| POST   | `/reclamos/{id}/revision`    | supervisor     | Confirmar revisión de un aporte en un caso con responsable |
 | GET    | `/reclamos/{id}/seguimiento` | todos\*        | Historial cronológico del reclamo                           |
-| GET    | `/asignaciones/carga`        | admin, superv. | Reclamos activos por funcionario                            |
+| GET    | `/asignaciones/carga`        | supervisor     | Reclamos activos por funcionario                            |
 | GET    | `/plazos/alertas`            | todos\*        | Activos vencidos o por vencer, por urgencia                 |
 | GET    | `/plazos/resumen`            | todos\*        | Conteos a la fecha de corte                                 |
 
 \* El funcionario solo ve los reclamos asignados a él o registrados por él; los
-demás responden 404. "Gestor" = administrador o supervisor; "asig." = el
+demás responden 404. "Gestor" = supervisor; "asig." = el
 funcionario asignado al reclamo.
 
 El consumidor consulta sus propios casos con los mismos GET de reclamos. Su
 historial incluye únicamente eventos comunicables, sin identidad del equipo
-interno. Las operaciones de administración pertenecen al administrador.
+interno. La gestión de cuentas internas pertenece al supervisor.
 
 ### Portal y gestiones
 
@@ -153,7 +152,7 @@ stateDiagram-v2
     anulado --> [*]
 ```
 
-- Cualquier estado activo puede pasar a `anulado` (solo administrador o supervisor).
+- Cualquier estado activo puede pasar a `anulado` (solo supervisor).
 - `asignado` solo se alcanza con `POST /reclamos/{id}/asignacion`. Reasignar no
   cambia el estado.
 - `en_gestion`, `esperando_empresa` y `cerrado` exigen funcionario asignado.

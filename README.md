@@ -13,17 +13,17 @@ como caso de estudio a SERNAC Coquimbo.
 - Frontend: React, TypeScript, Vite, Tailwind CSS y React Router; Motion para las transiciones de selección y Lucide para los íconos de la propuesta de sistema de diseño.
 - Backend: Python, FastAPI, Pydantic, SQLAlchemy y Alembic.
 - Base de datos: PostgreSQL 18 mediante Docker Compose local.
-- Analítica: proyecto Power BI en modo Importar con una vista PostgreSQL de solo lectura.
+- Analítica: proyecto Power BI en modo Importar con tres vistas PostgreSQL de solo lectura (`analitica.reclamos_operacionales`, `periodos` y `reclamos_historicos`).
 
 Las dependencias están fijadas en `frontend/package-lock.json` y
 `backend/requirements.txt`. La arquitectura se explica en
-[docs/architecture.md](docs/architecture.md).
+[docs/architecture.md](docs/architecture.md). Qué hace cada sistema y cómo cada actividad del proceso llega a los KPI de Power BI está en [docs/trazabilidad-kpi.md](docs/trazabilidad-kpi.md).
 
 ## Estructura general del repositorio
 
 ```text
 frontend/    Aplicación React, rutas provisionales, estilos y componentes
-backend/     API REST (login, reclamos, asignaciones, seguimiento y plazos), Alembic
+backend/     API REST (login, reclamos, asignaciones, seguimiento y plazos), Alembic y scripts SQL (backend/sql)
 analytics/   Vistas SQL, comprobaciones de KPI y proyecto editable de Power BI
 docs/        Arquitectura, contrato de la API (docs/api/) y acuerdos del grupo
 .github/     Plantilla de pull requests
@@ -86,113 +86,56 @@ docker compose down
 
 ### 3. Frontend — en una terminal
 
+El frontend siempre trabaja con la API: no tiene datos de muestra propios. Inicia
+primero el backend (sección 4) y luego Vite:
+
 ```bash
 cd frontend
 npm ci
 npm run dev
 ```
 
-Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). Sin `VITE_API_URL`,
-`/login` utiliza las cuentas locales de la demostración. Las vistas están
-diseñadas para escritorio: en pantallas de 1100 × 700 px o más caben en la
-ventana, y las listas largas se desplazan dentro de su isla. La tipografía parte
-de 13 px para el contenido y crece un 10 %, 20 % o 50 % en pantallas desde 1500,
-1800 y 2400 px de ancho.
+Abre [http://127.0.0.1:5173](http://127.0.0.1:5173). En desarrollo, Vite redirige
+`/api/v1` a `http://127.0.0.1:8000`, así que no hace falta configurar nada más.
+Para otra ubicación del backend, define `VITE_API_URL` con la URL completa
+terminada en `/api/v1` y agrega el origen del frontend a `CORS_ORIGINS`. Las
+variables `VITE_*` son públicas: nunca guardes secretos en el frontend.
 
-Si el puerto 5173 está ocupado, inicia Vite en otro puerto, por ejemplo:
+Si el puerto 5173 está ocupado, usa `npm run dev -- --port 5174` y abre
+[http://127.0.0.1:5174](http://127.0.0.1:5174).
 
-```bash
-npm run dev -- --port 5174
-```
+Para la defensa con la base de AWS, los botones **Acceso de demostración** se
+activan con `VITE_PERFILES_DEMO=true`; el paso a paso está en
+[el guion de defensa](docs/defensa.md).
 
-Abre entonces [http://127.0.0.1:5174](http://127.0.0.1:5174).
+#### Rutas por perfil
 
-#### Probar el recorrido conectado a la API
+| Perfil      | Ruta                            | Vista                                                  |
+| ----------- | ------------------------------- | ------------------------------------------------------ |
+| Todos       | `/login`, `/registro`           | Acceso y creación de cuenta de consumidor              |
+| Consumidor  | `/portal`                       | Dónde están sus reclamos y solicitudes pendientes      |
+| Consumidor  | `/portal/reclamos/nuevo`        | Registrar un reclamo (folio y fecha límite de la API)  |
+| Consumidor  | `/portal/reclamos/:folio`       | Seguimiento, resultado y aporte de antecedentes        |
+| Supervisión | `/supervisor`                   | Pendientes, plazos en riesgo y tareas del día          |
+| Supervisión | `/supervisor/bandeja`           | Revisar ingresos: asignar, pedir antecedentes o anular |
+| Supervisión | `/supervisor/equipo`            | Carga por funcionario y reasignación                   |
+| Supervisión | `/reclamos`, `/reclamos/:folio` | Listado con filtros y ficha con historial              |
+| Supervisión | `/supervisor/usuarios`          | Altas, perfiles y acceso de cuentas internas           |
+| Funcionario | `/funcionario`                  | Mis casos por plazo, con el paso que sigue             |
+| Funcionario | `/funcionario/casos/:folio`     | Gestión guiada: analizar, pedir a la empresa, cerrar   |
+| Funcionario | `/funcionario/cerrados`         | Registro de sus cierres, caso por caso                 |
 
-Inicia el backend según la sección 4 en modo memoria o PostgreSQL. Para probar
-con las cuentas de ejemplo, habilita `CARGAR_DATOS_DEMO` y configura su
-contraseña local. Configura Vite desde `frontend/`:
+El supervisor también administra las cuentas internas. La web es el sistema
+transaccional: registra las actividades del proceso y muestra solo lo necesario
+para actuar sobre cada caso. Los seis KPI se calculan en
+[el informe de Power BI](analytics/README.md) a partir de esos registros.
 
-```bash
-VITE_API_URL=/api/v1 npm run dev
-```
-
-En PowerShell, usa `$env:VITE_API_URL = '/api/v1'` antes de `npm run dev`.
-También puedes fijar la variable en `frontend/.env.local` y reiniciar Vite.
-En desarrollo, Vite redirige `/api/v1` a `http://127.0.0.1:8000`. Para otra
-ubicación del backend, usa la URL completa con `/api/v1` y agrega el origen del
-frontend a `CORS_ORIGINS`. Para probar con `--port 5174`, conserva el proxy
-relativo o autoriza ese origen en el backend.
-
-Desde el acceso, crea una cuenta de consumidor y registra un reclamo. Entra con
-`supervisor@reclamos.test` y la contraseña local para revisarlo desde **Bandeja de trabajo**.
-Puedes pedir antecedentes, abrir los recibidos y asignar el caso. El
-funcionario lo gestiona desde **Mis casos**. Después de publicar y cerrar, el
-consumidor puede recargar y leer el resultado. El administrador accede a
-**Usuarios internos** en su menú. Las cuentas se documentan en
-[docs/api/README.md](docs/api/README.md).
-Para abrir la demostración independiente con datos de muestra, ejecuta Vite
-sin definir `VITE_API_URL`. Para ensayar con PostgreSQL, la carga de 120 reclamos y
-Power BI, sigue [el guion de defensa](docs/defensa.md).
-
-En el modo conectado, `/portal`, `/supervisor` y `/funcionario` abren
-el inicio de cada perfil con sus acciones y un expediente relevante. Los
-listados se abren desde **Mis reclamos** (`/portal/reclamos`), **Mis casos**
-(`/funcionario/casos`) o el menú de supervisión. **Bandeja de trabajo**
-(`/supervisor/bandeja`) reúne ingresos por revisar, antecedentes recibidos y
-alertas de plazo. **Todos los reclamos** (`/reclamos`) permite consultar
-expedientes de cualquier estado.
-
-#### Rutas de la demostración sin API
-
-| Ruta                            | Vista                                                     |
-| ------------------------------- | --------------------------------------------------------- |
-| `/login`                        | Acceso; el perfil sale de la cuenta (ver credenciales)    |
-| `/portal`                       | Portal del consumidor: registrar y seguir sus reclamos    |
-| `/supervisor`                   | Inicio del supervisor: KPI en formas y tareas del día     |
-| `/supervisor/bandeja`           | Revisar ingresos: asignar, pedir antecedentes o anular    |
-| `/supervisor/equipo`            | Carga por funcionario (KPI 5) y reasignación              |
-| `/supervisor/indicadores`       | Los seis KPI                                              |
-| `/supervisor/usuarios`          | Administrar usuarios internos                             |
-| `/supervisor/configuracion`     | Plazo, aviso de vencimiento, estados y catálogos          |
-| `/reclamos`                     | Listado de reclamos                                       |
-| `/reclamos/:reclamoId`          | Ficha e historial; por ejemplo, `/reclamos/R-2026-004812` |
-| `/funcionario`                  | Mis casos: prioridades, plazos y etapas                   |
-| `/funcionario/casos/:reclamoId` | Gestión del caso guiada por el próximo paso               |
-| `/funcionario/cerrados`         | Cierres del mes de la funcionaria (KPI 1 y 3)             |
-
-Las rutas anteriores `/dashboard`, `/indicadores`, `/asignaciones` y
-`/configuracion` redirigen a sus equivalentes del supervisor, y
-`/reclamos/nuevo` a la Bandeja: los reclamos se ingresan desde el portal. Las
-acciones sobre reclamos se comparten entre perfiles mientras no se recargue la
-página; las credenciales de demo están en
-[docs/architecture.md](docs/architecture.md).
-
-### Capturas de los mockups para la presentación
-
-Abrir las rutas de la tabla en una ventana de 1280 × 720 px o mayor. Las fechas
-de corte siguen el día actual; los plazos se guardan en días relativos. El caso
-de ejemplo completo es `R-2026-004812` (vence hoy): en
-`/funcionario/casos/R-2026-004812` puede recorrerse el cierre con su diálogo.
-
-Los 342 activos incluyen 294 asignados y 48 sin asignar. Los 28 próximos a vencer
-(0–3 días, incluido hoy) y 19 vencidos son subconjuntos de esos activos. Los
-listados son extractos identificados como muestras, no todos los casos contados.
-El mes tiene 200 cierres: 174 en plazo (87 %) y 26 fuera de plazo; 3.280 días
-acumulados de resolución dan un promedio de 16,4 días. Se excluyen anulados.
-Estos valores describen el prototipo y no el desempeño real de SERNAC.
-
-La vista Indicadores de la demo sigue mostrando las cifras del mockup.
-Para el análisis conectado a PostgreSQL usa [el proyecto de Power BI](analytics/README.md).
-
-Los tokens de la propuesta de sistema de diseño están en `src/styles/global.css` y los componentes
-compartidos iniciales son `Glass` (`components/ui/`) y `Backdrop`
-(`components/layout/`); la propuesta aún debe confirmarla el equipo.
-El fondo usa formas estáticas en CSS, sin WebGL. Los paneles principales tienen
-desenfoque de 12 px; controles y etiquetas usan fondos translúcidos sin desenfoque.
-Cifras y gráficos se muestran completos al cargar. Solo las interacciones tienen
-transiciones breves, respetando la preferencia de movimiento reducido.
-Las variables `VITE_*` son públicas: nunca guardar secretos en el frontend.
+Las vistas están diseñadas para escritorio: en pantallas de 1100 × 700 px o más
+caben en la ventana y las listas largas se desplazan dentro de su isla. La
+tipografía parte de 13 px y crece un 10 %, 20 % o 50 % desde 1500, 1800 y
+2400 px de ancho. Los tokens del sistema de diseño están en
+`src/styles/global.css`; el fondo usa formas estáticas en CSS, sin WebGL, y las
+transiciones respetan la preferencia de movimiento reducido.
 
 ### 4. Backend — en otra terminal, desde la raíz
 
@@ -252,8 +195,9 @@ npm run check
 npm run build
 ```
 
-`check` verifica TypeScript, ESLint, el formato y la coherencia de las cifras
-ficticias de los seis KPI. Para aplicar formato:
+`check` verifica TypeScript, ESLint, el formato y la lógica de la interfaz
+(traducción de respuestas de la API, filtros, validación del formulario y pasos
+del funcionario). Para aplicar formato:
 `npm run format`. Para revisar la compilación local: `npm run preview`.
 
 Desde `backend/`, con el entorno virtual activo:
@@ -337,9 +281,9 @@ conflictos. Las reglas y los pasos para actualizar una rama están en
 
 ## Estado actual del desarrollo
 
-La interfaz conectada permite registrar y seguir los casos desde el portal,
-revisar y asignar como supervisor, gestionar y cerrar como funcionario, y
-administrar cuentas internas. La API conserva autenticación JWT, permisos y
+La interfaz (una sola, conectada a la API para los tres perfiles: consumidor, supervisor y funcionario) permite
+registrar y seguir los casos desde el portal, revisar, asignar y reasignar como
+supervisor, gestionar y cerrar como funcionario, y administrar cuentas internas. La API conserva autenticación JWT, permisos y
 repositorios en memoria o PostgreSQL. El [contrato API](docs/api/README.md) y la
 [arquitectura](docs/architecture.md) describen el alcance del flujo. Las
 [definiciones de Power BI](analytics/README.md) se ejecutan localmente mediante

@@ -16,7 +16,6 @@ from app.repositories.base import Repositorios
 from app.services.plazos import calcular_fecha_limite
 
 USUARIOS_DEMO = [
-    ("Administración Demo", "admin@reclamos.test", Rol.ADMINISTRADOR),
     ("Sofía Supervisora", "supervisor@reclamos.test", Rol.SUPERVISOR),
     ("Andrés Funcionario", "funcionario1@reclamos.test", Rol.FUNCIONARIO),
     ("Beatriz Funcionaria", "funcionario2@reclamos.test", Rol.FUNCIONARIO),
@@ -69,7 +68,7 @@ def cargar_datos_demo(repos: Repositorios, reloj: Reloj, settings: Settings) -> 
         )
         for nombre, correo, rol in USUARIOS_DEMO
     ]
-    supervisor = usuarios[1]
+    supervisor = next(u for u in usuarios if u.rol == Rol.SUPERVISOR)
     funcionarios = [u for u in usuarios if u.rol == Rol.FUNCIONARIO]
     ahora = reloj.ahora()
 

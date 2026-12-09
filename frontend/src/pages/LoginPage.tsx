@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
-import { ArrowRight, ChevronDown } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { TextField } from '@/components/ui/TextField'
 import { AuthLayout } from '@/features/auth/AuthLayout'
@@ -8,13 +8,11 @@ import { PasswordField } from '@/features/auth/PasswordField'
 import { useAuth } from '@/features/auth/context'
 import { emailValido, inicioPorRol, type Rol } from '@/features/auth/model'
 import { InformacionSernac } from '@/features/auth/InformacionSernac'
-import { apiConfigurada } from '@/services/api'
 
 const cuentasDemo = [
   { perfil: 'Consumidor', rol: 'cliente' },
   { perfil: 'Supervisor', rol: 'supervisor' },
   { perfil: 'Funcionario', rol: 'funcionario' },
-  { perfil: 'Administrador', rol: 'administrador' },
 ] satisfies { perfil: string; rol: Rol }[]
 
 export function LoginPage() {
@@ -101,16 +99,6 @@ export function LoginPage() {
             error={errores.password}
             toggleClassName="md:top-8"
           />
-          {!apiConfigurada && (
-            <div className="mt-2 flex justify-end">
-              <Link
-                to="/recuperar-acceso"
-                className="rounded-sm text-label text-brand underline-offset-4 hover:underline"
-              >
-                Recuperar acceso
-              </Link>
-            </div>
-          )}
         </div>
         {errores.acceso && (
           <p role="alert" className="text-caption text-danger">
@@ -128,20 +116,15 @@ export function LoginPage() {
         </Button>
       </form>
       {iniciarSesionDemo && (
-        <details className="group mt-2">
-          <summary className="mx-auto flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-sm px-2 py-2 text-caption text-ink-muted hover:text-ink [&::-webkit-details-marker]:hidden">
-            Acceso de demostración
-            <ChevronDown
-              size={14}
-              aria-hidden
-              className="group-open:rotate-180"
-            />
-          </summary>
-          <fieldset
-            aria-label="Perfiles de demostración"
-            className="mt-2 flex flex-wrap justify-center gap-2"
-            disabled={ingresando}
-          >
+        <fieldset
+          aria-label="Entrar con un perfil de demostración"
+          className="mt-4 rounded-lg border border-glass-rim px-3 pt-2 pb-3"
+          disabled={ingresando}
+        >
+          <legend className="mx-auto px-2 text-caption text-ink-muted">
+            Entrar como (demostración)
+          </legend>
+          <div className="flex flex-wrap justify-center gap-2">
             {cuentasDemo.map(({ perfil, rol }) => (
               <Button
                 key={rol}
@@ -152,8 +135,8 @@ export function LoginPage() {
                 {perfil}
               </Button>
             ))}
-          </fieldset>
-        </details>
+          </div>
+        </fieldset>
       )}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 border-t border-glass-rim pt-4 text-label sm:mt-6 sm:pt-5">
         <span className="text-ink-muted">¿Quieres registrar un reclamo?</span>

@@ -16,16 +16,10 @@ import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { SearchField } from '@/components/ui/SearchField'
 import { SelectField } from '@/components/ui/SelectField'
-import { SegmentedControl } from '@/components/ui/SegmentedControl'
 import { ESTADOS } from '@/features/reclamos/estados'
 import { ReclamosTable } from '@/features/reclamos/listado/ReclamosTable'
 import { ReclamoPreview } from '@/features/reclamos/listado/ReclamoPreview'
 import { paginasVisibles } from '@/features/reclamos/listado/paginacion'
-import {
-  FECHA_REFERENCIA,
-  MERCADOS,
-  RESPONSABLES,
-} from '@/features/reclamos/listado/mockData'
 import {
   fechaVisible,
   filtrarReclamos,
@@ -35,7 +29,7 @@ import {
   type ReclamoListado,
 } from '@/features/reclamos/listado/model'
 import { cn } from '@/lib/cn'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
+import { useReclamos } from '@/features/datos/context'
 import { usePerfil } from '@/features/perfiles/usePerfil'
 import { useAuth } from '@/features/auth/context'
 import { estaActivo } from '@/features/cliente/model'
@@ -55,25 +49,41 @@ const ORDENES = [
 ]
 
 export function ReclamosPage() {
-  const { reclamos: todosReclamos } = useReclamosDemo()
+  const { reclamos: todosReclamos, resumen } = useReclamos()
   const { usuario } = useAuth()
   const perfil = usePerfil()
   const esFuncionario = perfil === 'funcionario'
-  const reclamos = todosReclamos.filter(
-    (row) =>
-      estaActivo(row) &&
-      (!esFuncionario || row.responsableId === usuario?.responsableId),
-  )
-  const responsableActual = usuario?.responsableId ?? usuario?.id ?? ''
   const [params, setParams] = useSearchParams()
+  // La API ya limita al funcionario a sus casos. Por defecto se muestran los
+  // activos; los cerrados y anulados aparecen al elegirlos en el filtro Estado.
+  const estadoElegido = params.get('estado')
+  const verTerminados =
+    estadoElegido === 'cerrado' || estadoElegido === 'anulado'
+  const reclamos = verTerminados
+    ? todosReclamos
+    : todosReclamos.filter(estaActivo)
+  const responsableActual = usuario?.id ?? ''
+  const RESPONSABLES = [
+    ...new Map(
+      reclamos
+        .filter((row) => row.responsableId && row.responsable)
+        .map((row) => [
+          row.responsableId!,
+          { id: row.responsableId!, nombre: row.responsable! },
+        ]),
+    ).values(),
+  ].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es-CL'))
+  const MERCADOS = [...new Set(reclamos.map((row) => row.mercado))].sort(
+    (a, b) => a.localeCompare(b, 'es-CL'),
+  )
   const [preview, setPreview] = useState<ReclamoListado | null>(null)
   const filtros: FiltrosListado = {
     buscar: params.get('buscar') ?? '',
     estado: params.get('estado') ?? '',
     mercado: params.get('mercado') ?? '',
     responsable: esFuncionario ? '' : (params.get('responsable') ?? ''),
-    alcance:
-      esFuncionario || params.get('alcance') === 'mios' ? 'mios' : 'todos',
+    // Supervisión no tiene casos propios; el funcionario solo recibe los suyos.
+    alcance: esFuncionario ? 'mios' : 'todos',
     atencion: ATENCION.some((item) => item.value === params.get('atencion'))
       ? (params.get('atencion') as Atencion)
       : 'todos',
@@ -141,20 +151,7 @@ export function ReclamosPage() {
     <div className="flex min-h-0 flex-1 flex-col gap-5 compact:gap-3">
       <PageHeading
         title={esFuncionario ? 'Todos mis casos' : 'Reclamos'}
-        subtitle={`${reclamos.length} activos · corte al ${fechaVisible(FECHA_REFERENCIA)}`}
-        action={
-          !esFuncionario && (
-            <SegmentedControl
-              label="Alcance del listado"
-              value={filtros.alcance}
-              onChange={(value) => updateParam('alcance', value)}
-              options={[
-                { value: 'todos', label: 'Todos' },
-                { value: 'mios', label: 'Míos' },
-              ]}
-            />
-          )
-        }
+        subtitle={`${verTerminados ? filteredRows.length : reclamos.length} ${verTerminados ? 'casos' : 'activos'}${resumen ? ` · corte al ${fechaVisible(resumen.fecha_corte)}` : ''}`}
       />
 
       <Glass
@@ -175,7 +172,7 @@ export function ReclamosPage() {
             </p>
             <SearchField
               label="Buscar en el listado"
-              placeholder="Folio, empresa, asunto o comuna"
+              placeholder="Folio, empresa o asunto"
               value={filtros.buscar}
               onChange={(event) =>
                 updateParam('buscar', event.target.value, true)

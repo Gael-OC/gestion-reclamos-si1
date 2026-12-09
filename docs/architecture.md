@@ -39,9 +39,9 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
 
 ## Recorrido conectado P0
 
-- `AppRouter` elige la demostración local si `VITE_API_URL` está vacía y el
-  recorrido conectado si está definida. En el segundo modo, portal y espacio
-  interno usan la misma API y guardan la sesión en `sessionStorage`.
+- Hay un solo `AppRouter` para los tres perfiles y siempre usa la API: el
+  frontend no tiene datos de muestra propios. Portal y espacio interno guardan
+  la sesión en `sessionStorage`.
 - `cliente` representa al consumidor. El alta pública asigna este rol en el
   servidor. `id_consumidor` determina la pertenencia del caso, mientras que
   `registrado_por_id` conserva la autoría del ingreso. El alta del portal
@@ -57,8 +57,8 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
   publica el mensaje y registra la fecha y el evento en una transacción. El
   portal elimina responsables y autores internos de la respuesta y consume
   solamente los eventos marcados como comunicables.
-- La gestión de accesos pertenece al administrador. Quien tiene casos activos
-  debe reasignarlos antes de que el administrador cambie su perfil o lo
+- La gestión de accesos pertenece al supervisor. Quien tiene casos activos
+  debe reasignarlos antes de que el supervisor cambie su perfil o lo
   desactive. El SQL de la defensa y la carga breve de prueba sirven a
   propósitos distintos. La carga de defensa es repetible y agrega 120 casos
   sintéticos del portal.
@@ -70,11 +70,10 @@ puede usar el almacenamiento en memoria o un PostgreSQL migrado con Alembic.
   incluso cuando no hay cierres. El panel interno usa el estado actual para
   priorizar y el informe conserva el corte de su última importación.
 - Para la defensa, FastAPI y Power BI usan una base temporal de PostgreSQL en
-  Argos. FastAPI opera con `si1_app` y las cuentas de Power BI reciben únicamente
+  AWS RDS. FastAPI opera con `si1_app` y las cuentas de Power BI reciben únicamente
   lectura de las vistas analíticas. Las conexiones a RDS exigen TLS. El respaldo
   portátil combina el esquema versionado en Alembic con un volcado de datos.
 
-Las secciones de propuestas y mockups que siguen describen etapas anteriores.
 El contrato de esta integración está en [API](api/README.md) y el orden de
 ejecución de la defensa, en [el guion](defensa.md).
 
@@ -96,8 +95,9 @@ flowchart LR
 
 - **Autenticación:** JWT firmado con HS256 (PyJWT) y enviado como
   `Authorization: Bearer`. La clave se configura fuera de Git o se genera
-  al iniciar el proceso. Las contraseñas se almacenan con scrypt. Los roles
-  propuestos son administrador, supervisor y funcionario.
+  al iniciar el proceso. Las contraseñas se almacenan con scrypt. Los perfiles
+  son consumidor, supervisor y funcionario; el supervisor también administra las
+  cuentas internas (el BPMN no distingue un rol administrador).
 - **Datos intercambiables:** los servicios dependen de `repositories/base.py`.
   `ALMACENAMIENTO` selecciona los repositorios en memoria o PostgreSQL
   en `api/deps.py`. En SQL, autenticación, operación e historial comparten
@@ -132,24 +132,32 @@ habilitada, la carga de prueba inserta cuentas y reclamos en una base sin
 usuarios y conserva los datos al volver a iniciar la aplicación. Las nuevas
 gestiones se guardan como internas hasta acordar qué comparte el portal.
 
-### Integración inicial del frontend interno (propuesta)
+### Frontend conectado (propuesta para la entrega final)
 
-`VITE_API_URL` habilita las rutas internas que consumen el contrato publicado.
-El login y la restauración de sesión usan `/auth/login` y `/auth/me`.
-El JWT vive en `sessionStorage` mientras está vigente. El servidor valida el
-token y el rol en cada solicitud. La interfaz cierra la sesión al vencer el
-token o recibir un 401 de una consulta protegida.
+**Aplicada en `feat/recuperar-panel-kpis`; pendiente de revisión del equipo en
+el pull request.** Se conserva el diseño de islas de vidrio de los mockups y se
+retira la interfaz alternativa de tablas que usaba el modo conectado.
 
-La bandeja consulta reclamos ingresados sin asignar. El listado y la ficha
-usan el ID numérico de la API para operar y muestran el folio al usuario.
-Supervisión y administración consultan la carga de funcionarios activos y
-registran asignaciones. Después de confirmar, el frontend vuelve a consultar
-la ficha y su historial. Funcionarios pueden consultar los casos que la API
-les permite ver. Los campos de las vistas internas se toman del contrato,
-que sigue sujeto a revisión del equipo.
-
-El portal de clientes y las acciones que todavía requieren acuerdo conservan
-su modo de demostración, disponible cuando `VITE_API_URL` está vacía.
+- El login y la restauración de sesión usan `/auth/login` y `/auth/me`. El JWT
+  vive en `sessionStorage`; el servidor valida token y rol en cada solicitud y
+  la interfaz cierra la sesión ante un 401.
+- `features/datos/ReclamosProvider` carga los reclamos que la sesión puede ver
+  (`GET /reclamos`, páginas de 100), los conteos al corte
+  (`GET /plazos/resumen`) y, para supervisión, los
+  funcionarios activos. Las vistas leen de ahí y `features/datos/mapeo.ts`
+  traduce nombres y fechas, sin recalcular reglas: estado, plazo y situación
+  vienen del backend. Los reclamos históricos se excluyen del panel operativo.
+- `features/datos/acciones.ts` agrupa las operaciones del BPMN (asignar y
+  reasignar, pedir antecedentes, anular, confirmar revisión, gestiones,
+  cerrar, aportar antecedentes y registrar desde el portal). Cada una llama a
+  la API y luego vuelve a consultar, de modo que la interfaz muestra lo que
+  quedó en PostgreSQL. Si la API rechaza la operación, se muestra su mensaje.
+- Las fichas usan `GET /reclamos/{id}` y `/seguimiento`. Las rutas muestran el
+  folio `R-AAAA-NNNNNN`; las acciones usan el identificador numérico.
+- Las validaciones de la interfaz (motivo y explicación al anular, antecedentes
+  pedidos, datos del reclamo, nombre, correo y contraseña de usuarios, fecha de
+  respuesta de la empresa, resultado y mensaje al cerrar) ayudan a quien
+  escribe; el backend las vuelve a validar.
 
 ## Base técnica elegida
 
@@ -205,150 +213,52 @@ montar. Cifras y gráficos se presentan directamente; se conservan transiciones
 breves para selección, hover y foco, respetando movimiento reducido.
 
 `Glass` recibe atributos HTML de `section`; ya no recibe propiedades de Motion
-ni `float`, `floatDelay` o `enter`. `TrendCard` tampoco recibe `enter`.
+ni `float`, `floatDelay` o `enter`.
 Los contratos REST y el backend no cambian. La validación y sus límites se
 registran en [performance.md](performance.md).
 
-## Propuesta de mockups alineados con los KPI
+## Interfaz por perfil (propuesta para la entrega final)
 
-Para las capturas académicas, el panel operativo resume los seis KPI y la ruta
-`/indicadores` los desarrolla en dos vistas: plazos y resolución (KPI 1 y 3) y
-pendientes y carga (`?vista=seguimiento`, KPI 2, 4, 5 y 6). Se reutilizan las
-superficies, tendencias y componentes del diseño actual, sin dependencias nuevas.
+**Pendiente de revisión del equipo.** Reemplaza las propuestas de mockups,
+vistas por perfil y portal de demostración de etapas anteriores.
 
-El escenario compartido está en `frontend/src/features/dashboard/mockData.ts`:
-septiembre de 2026 para los indicadores mensuales y corte al 26 de octubre de
-2026 para los diarios. Los cinco estados activos se presentan completos en
-Indicadores; el panel los agrupa en revisión inicial (Ingresado y Pendiente de
-antecedentes), gestión interna (Asignado y En gestión) y espera de empresa.
-Los listados de alertas son muestras explícitas del total. Las alertas son
-subconjuntos de los activos, no categorías sumables al total de pendientes.
+- **Web transaccional, Power BI analítico.** La web opera casos: registra cada
+  actividad del BPMN y muestra conteos de trabajo para decidir qué hacer hoy
+  (bandeja, por vencer, vencidos, sin responsable y carga para asignar). No
+  presenta porcentajes, promedios, metas ni tendencias. Power BI evalúa el
+  proceso: calcula los seis KPI con los datos que la web registra en PostgreSQL
+  y sustenta las conclusiones (enunciado 3 y 4.4); las metas, el semáforo, las
+  conclusiones dinámicas y la ficha de cada KPI están implementados en el
+  proyecto de Power BI. Por eso se retiró la vista web de Indicadores, los
+  anillos de porcentaje y el ranking de carga. El cuadro de responsabilidades y
+  la matriz actividad → dato → KPI están en [trazabilidad-kpi.md](trazabilidad-kpi.md).
+- **De la actividad al KPI.** Cada acción guarda los campos que usan los
+  indicadores:
 
-Esta es una propuesta visual, no un acuerdo de contratos REST ni una integración
-con Power BI. No incorpora reglas de negocio al frontend: las cifras son
-respuestas ficticias fijas y las interacciones solo filtran las muestras. Los
-cálculos reales, datos de origen y frecuencia de actualización siguen pendientes
-de coordinación entre backend y analítica. El control complementario de
-trazabilidad no se presenta como un séptimo KPI.
+  | Actividad (BPMN)                      | Dato que registra la web                   | KPI           |
+  | ------------------------------------- | ------------------------------------------ | ------------- |
+  | Registrar reclamo                     | fecha de ingreso y fecha límite (+20 días) | 1, 2, 3, 4, 6 |
+  | Revisar ingreso y asignar             | responsable y estado asignado              | 2, 5          |
+  | Pedir antecedentes / recibirlos       | estado pendiente de antecedentes           | 2             |
+  | Analizar, pedir y registrar respuesta | estado en gestión o esperando empresa      | 2             |
+  | Reasignar                             | nuevo responsable                          | 5             |
+  | Informar resultado y cerrar           | fecha de cierre y estado cerrado           | 1, 3          |
 
-### Legibilidad y componentes de los indicadores
+- **Rutas.** `/portal/*` (consumidor), `/supervisor`, `/supervisor/bandeja`,
+  `/supervisor/equipo`, `/supervisor/usuarios`, `/reclamos` y
+  `/reclamos/:folio` (supervisión) y `/funcionario/*`. El README resume cada vista.
+- **Código.** `pages/` tiene una página por ruta; `features/` agrupa lo propio
+  de cada función (`datos`, `supervision`, `funcionario`, `cliente`,
+  `reclamos`) y `components/` lo reutilizable. `features/funcionario/pasos.ts`
+  indica el paso siguiente según el estado y el último registro de la empresa;
+  las transiciones válidas las controla el backend.
+- **Retirado por no tener respaldo en la API o en el enunciado:** escenario de
+  datos ficticios del frontend, vista de Indicadores, Configuración,
+  recuperación de contraseña, preferencias de aviso y la interfaz alternativa
+  de tablas. También `recharts` y `react-is`, que solo usaba Indicadores.
+- **Pruebas del frontend.** `npm run check` incluye `scripts/check-logica.mjs`:
+  traducción de respuestas, filtros, validación del formulario y pasos del
+  funcionario.
 
-Se subió la escala tipográfica porque el 76 % del texto estaba en 12 px y las
-etiquetas de las burbujas se renderizaban a unos 8 px. Ahora el contenido parte
-de 13 px (`caption`), los rótulos de eje de 11 px (`axis`) y la cifra principal de
-48 px (`hero-number`). Los tamaños están en `rem` y la raíz crece 10 %, 20 % o
-50 % desde 1500, 1800 y 2400 px de ancho si el alto lo permite; la variante
-`compact` adapta sus límites a esa escala. Las cifras grandes usan números
-proporcionales; `tabular-nums` queda para columnas. Es una propuesta de ajuste
-a los tokens publicados: si el equipo la confirma, hay que actualizar también el
-sistema de diseño publicado.
-
-Nuevos componentes compartidos en `components/ui/`: `BarList` (barras
-horizontales de una sola escala, para KPI 2 y KPI 5) y `RingStat` (anillo
-estático). La muestra de alertas del panel se filtra con `SegmentedControl`. Los
-gráficos de `features/dashboard/` ahora derivan sus rótulos de los datos:
-`TrendCard` muestra un punto por mes con su valor al apuntarlo, y `CierresPorMes`
-(Recharts) muestra el volumen de cierres que sustenta KPI 1 y KPI 3. Las cifras de apoyo salen
-de `mockData.ts` y `npm run check` verifica su coherencia.
-
-### Recharts y color de estados
-
-`features/indicadores/CierresPorMes` usa Recharts 3.10.1 (versión exacta en
-`frontend/package.json`) como prueba acotada: barras sin animación, último mes
-destacado y tooltip propio. Suma unos 100 kB gzip al JavaScript de la
-aplicación; si el equipo no la adopta, se revierte volviendo a `GlassBars` y
-quitando `recharts` y `react-is`.
-
-Las píldoras de estado y plazo ya no llevan un degradado teñido ni un borde de
-color: son vidrio neutro y el tono vive solo en el ícono o en un punto de 8 px
-(`PlazoChip`). El anillo de avance del plazo se retiró.
-
-## Propuesta: vistas separadas por perfil
-
-**Propuesta en revisión.** Las vistas internas se separan en `/supervisor/*` y
-`/funcionario/*` según la versión A del canvas de propuestas. El panel y la vista
-de Indicadores anteriores quedan reemplazados por `/supervisor` y
-`/supervisor/indicadores`; sus rutas antiguas redirigen. El listado de reclamos
-(`/reclamos`) no cambia; el registro interno se retiró (ver abajo).
-
-- **Perfil de la sesión:** `features/perfiles/perfiles.ts` mantiene los menús y
-  usuarios ficticios internos. El login obtiene el perfil de las credenciales y
-  `AppLayout` lo utiliza también en rutas compartidas. El backend deberá validar
-  los permisos y la propiedad de cada caso.
-- **Páginas:** `pages/supervisor/` (Inicio, Bandeja, Equipo, Detalle del reclamo,
-  Indicadores, Usuarios y Configuración) y `pages/funcionario/` (Mis casos,
-  Gestión del caso y Cerrados).
-- **Funciones:** `features/supervision/` y `features/funcionario/` tienen el
-  escenario de prueba y los diálogos de cada perfil; `features/reclamos/detalle/`
-  arma la ficha e historial compartidos, y `features/reclamos/plazo.ts` el texto
-  y tono del plazo. `features/funcionario/pasos.ts` guía el próximo paso según el
-  estado; las transiciones válidas las debe controlar el backend.
-- **Componentes compartidos nuevos:** `Dialog` (`<dialog>` nativo), `ChipGroup`,
-  `Switch` y `Orb` en `components/ui/`. `LiquidOrbs` acepta tonos de alerta en
-  sus burbujas laterales y `GlassBars` una barra activa roja.
-- **Fechas:** las vistas por perfil usan el día actual como corte
-  (`lib/fechas.ts`) y guardan los plazos como días relativos. Las cifras totales
-  siguen saliendo de `features/dashboard/mockData.ts`.
-- **Validaciones de demo:** motivo y explicación al anular, antecedentes pedidos,
-  nombre y correo únicos al crear usuarios, fecha no anterior a hoy al pedir
-  respuesta a la empresa, resultado y mensaje al cerrar. El backend deberá
-  repetirlas.
-- **Pendiente:** `features/indicadores/` (`CierresPorMes` con Recharts y
-  `DeadlineCard`) quedó sin uso. Falta decidir en equipo si se reutiliza o se
-  retira junto con `recharts` y `react-is`.
-
-### Ajuste: flujo integrado entre perfiles
-
-**Propuesta en revisión.** Las vistas de supervisor y funcionario leen el mismo
-estado de la demo que el portal del cliente (`features/reclamos/demo`), para que
-un reclamo recorra el proceso completo sin recargar la página:
-
-- `features/supervision/useBandeja.ts` arma la Bandeja con los reclamos
-  Ingresados (incluidos los nuevos del portal) y los pendientes cuyo consumidor
-  ya entregó antecedentes. Asignar, pedir antecedentes y anular quedan como
-  gestiones del caso; la solicitud de antecedentes llega al portal como
-  solicitud y la anulación como resultado. `?caso=` abre un reclamo concreto.
-- `features/funcionario/useMisCasos.ts` agrega a Mis casos lo asignado durante
-  la demo, calcula el paso siguiente según el estado y suma los cierres a
-  Cerrados. Las cifras parten del escenario y se ajustan con esos cambios.
-- Los contadores del riel (Bandeja y Mis casos) salen de esos cálculos; se
-  quitó la campana de notificaciones porque no tenía función.
-- La ficha y el seguimiento parten del caso como se cargó y agregan las
-  gestiones posteriores, sin repetir eventos.
-- Legibilidad: `--text-axis` sube de 11 a 12 px (actualizar también el sistema
-  de diseño publicado si se confirma) y se ajustaron rótulos y textos cortados
-  del Inicio, Bandeja y Equipo. El riel queda fijo al desplazarse en el portal.
-- Textos: el portal y el formulario de reclamo tratan de «tú»; el espacio
-  interno mantiene «usted». El acceso muestra el aviso de proyecto académico.
-- Se retiró el registro interno `/reclamos/nuevo` (redirige a la Bandeja): según
-  el BPMN el proceso comienza con el ingreso del consumidor en el portal, y
-  `ReclamoForm` quedó solo para `/portal/reclamos/nuevo`.
-- Portal: el inicio muestra en qué etapa está cada reclamo (un punto por caso)
-  en lugar de tres cifras redundantes; Mi cuenta quedó en una sola tarjeta; un
-  reclamo anulado ya no se muestra con el ícono de éxito.
-- Las vistas del portal ocupan el alto de la pantalla como las internas (inicio,
-  listado, nuevo reclamo y Mi cuenta) y escalan con la raíz tipográfica en
-  pantallas grandes. «Mis reclamos» usa filas con la etapa en vez de tarjetas, y
-  Mi cuenta suma las preferencias de aviso por correo (solo demostración).
-- La píldora «En gestión» deja el relleno oscuro y usa el tono de marca, para
-  que no destaque más que los estados que piden una acción.
-
-## Propuesta: login y portal del cliente
-
-El acceso está en `/login`. El perfil se detecta con el correo y la contraseña,
-y cada usuario entra a su vista correspondiente.
-
-| Perfil      | Usuario                  | Contraseña      |
-| ----------- | ------------------------ | --------------- |
-| Cliente     | `cliente@demo.local`     | `Reclamos2026!` |
-| Cliente     | `valentina@demo.local`   | `Reclamos2026!` |
-| Cliente     | `cliente2@demo.local`    | `Reclamos2026!` |
-| Supervisor  | `supervisor@demo.local`  | `Reclamos2026!` |
-| Funcionario | `funcionario@demo.local` | `Reclamos2026!` |
-
-Son cuentas de ejemplo del frontend; la autenticación con backend sigue pendiente.
-El cliente puede registrar reclamos, consultar su seguimiento y aportar antecedentes.
-Las notas internas no se muestran en su portal.
-
-Los reclamos y gestiones se reinician al recargar la página. Crear o desactivar
-usuarios desde la vista del supervisor todavía no cambia estas credenciales.
+Las cuentas de la defensa y su contraseña no se documentan en el repositorio;
+ver [el guion de defensa](defensa.md).

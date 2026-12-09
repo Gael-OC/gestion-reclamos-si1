@@ -1,7 +1,7 @@
 """Reglas de acceso por rol (propuesta pendiente de confirmar por el equipo).
 
-- administrador: todo, incluida la gestión de usuarios.
-- supervisor: ve todos los reclamos, asigna, cambia estados y anula.
+- supervisor: ve todos los reclamos, asigna, cambia estados, anula y administra
+  las cuentas internas.
 - funcionario: registra reclamos y trabaja los asignados a él; ve además los que registró.
 """
 
@@ -9,7 +9,7 @@ from app.core.errores import NoEncontrado, PermisoDenegado
 from app.domain.entidades import Reclamo, Usuario
 from app.domain.enums import Rol
 
-GESTORES = frozenset({Rol.ADMINISTRADOR, Rol.SUPERVISOR})
+GESTORES = frozenset({Rol.SUPERVISOR})
 
 
 def es_gestor(usuario: Usuario) -> bool:

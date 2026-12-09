@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { ArrowRight, CalendarDays, MapPin, X } from 'lucide-react'
+import { ArrowRight, CalendarDays, UserRound, X } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { IconButton } from '@/components/ui/IconButton'
 import { EstadoBadge } from '../EstadoBadge'
@@ -80,16 +80,16 @@ export function ReclamoPreview({
             <dd className="mt-1 text-label">{reclamo.mercado}</dd>
           </div>
           <div>
-            <dt className="text-caption text-ink-muted">Comuna</dt>
+            <dt className="text-caption text-ink-muted">Consumidor</dt>
             <dd className="mt-1 flex items-center gap-1.5 text-label">
-              <MapPin size={14} strokeWidth={1.6} aria-hidden />
-              {reclamo.comuna}
+              <UserRound size={14} strokeWidth={1.6} aria-hidden />
+              {reclamo.consumidor ?? '—'}
             </dd>
           </div>
           <div>
             <dt className="mb-2 text-caption text-ink-muted">Responsable</dt>
             <dd>
-              <ResponsableListado id={reclamo.responsableId} />
+              <ResponsableListado nombre={reclamo.responsable} />
             </dd>
           </div>
           <div>

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
 import { IconButton } from '@/components/ui/IconButton'
 import { cn } from '@/lib/cn'
-import { EQUIPO, type Funcionario } from './escenario'
+import type { Funcionario } from '@/features/datos/context'
 
 type AsignarDialogProps = {
   open: boolean
@@ -16,8 +16,11 @@ type AsignarDialogProps = {
   desdeId?: string | null
   /** Si se mueven varios casos: máximo y cantidad inicial. */
   cantidad?: { max: number; inicial: number }
-  /** Carga actual de cada persona (para reflejar cambios de la demo). */
-  equipo?: Funcionario[]
+  /** Carga actual de cada persona. */
+  equipo: Funcionario[]
+  /** Si hay una operación en curso, el botón queda deshabilitado. */
+  enviando?: boolean
+  error?: string
   onConfirm: (destino: Funcionario, cantidad: number) => void
 }
 
@@ -32,7 +35,9 @@ export function AsignarDialog({
   description,
   desdeId,
   cantidad,
-  equipo = EQUIPO,
+  equipo,
+  enviando = false,
+  error,
   onConfirm,
 }: AsignarDialogProps) {
   const opciones = equipo
@@ -58,10 +63,12 @@ export function AsignarDialog({
       footer={
         <>
           <Button onClick={onClose}>Cancelar</Button>
-          <Button type="submit" variant="ink" disabled={!destino}>
-            {cantidad
-              ? `Reasignar ${n} ${n === 1 ? 'caso' : 'casos'}`
-              : `Asignar a ${destino?.nombre.split(' ')[0] ?? ''}`}
+          <Button type="submit" variant="ink" disabled={!destino || enviando}>
+            {enviando
+              ? 'Guardando…'
+              : cantidad
+                ? `Reasignar ${n} ${n === 1 ? 'caso' : 'casos'}`
+                : `Asignar a ${destino?.nombre.split(' ')[0] ?? ''}`}
           </Button>
         </>
       }
@@ -146,6 +153,11 @@ export function AsignarDialog({
           )
         })}
       </fieldset>
+      {error && (
+        <p role="alert" className="text-caption font-medium text-danger">
+          {error}
+        </p>
+      )}
     </Dialog>
   )
 }

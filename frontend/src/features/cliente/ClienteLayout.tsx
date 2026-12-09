@@ -1,10 +1,11 @@
 import { FileText, House, UserRound } from 'lucide-react'
 import { Link, Outlet } from 'react-router'
-import { MarcoOperativo } from '@/components/layout/MarcoOperativo'
 import { Glass } from '@/components/ui/Glass'
 import { SideRail } from '@/components/layout/SideRail'
 import { SessionControl } from '@/features/auth/SessionControl'
 import { useAuth } from '@/features/auth/context'
+import { useReclamos } from '@/features/datos/context'
+import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
 import { fechaLarga, hoy } from '@/lib/fechas'
 
 const nav = [
@@ -18,19 +19,15 @@ const nav = [
   { to: '/portal/perfil', label: 'Mi cuenta', icon: UserRound, end: false },
 ]
 
-export function ClienteLayout({ conectado = false }: { conectado?: boolean }) {
+export function ClienteLayout() {
   const { usuario, cerrarSesion } = useAuth()
-  if (conectado)
-    return (
-      <MarcoOperativo items={nav.map((item) => ({ ...item, end: true }))} />
-    )
+  const { listo, error, recargar, reclamos } = useReclamos()
   return (
     <div className="flex min-h-dvh gap-6 px-4 pt-4 pb-28 sm:px-6 sm:pt-6 lg:px-10 lg:py-8 xl:px-16 compact:gap-5 compact:py-5">
       <SideRail
         items={nav}
         usuario={usuario?.nombre ?? ''}
         onSalir={cerrarSesion}
-        mostrarNotificaciones={false}
         fija
       />
       <div className="flex min-w-0 flex-1 flex-col gap-6 compact:gap-5">
@@ -54,8 +51,12 @@ export function ClienteLayout({ conectado = false }: { conectado?: boolean }) {
             </div>
           </div>
         </Glass>
-        <main className="flex min-w-0 flex-1 flex-col">
-          <Outlet />
+        <main id="contenido" className="flex min-w-0 flex-1 flex-col">
+          {!listo || (error && reclamos.length === 0) ? (
+            <EstadoConsulta error={error} recargar={() => void recargar()} />
+          ) : (
+            <Outlet />
+          )}
         </main>
         <footer className="flex flex-wrap justify-between gap-2 px-1 pb-2 text-caption text-ink-muted">
           <p>

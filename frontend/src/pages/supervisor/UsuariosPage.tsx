@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import {
   CircleCheck,
   Pencil,
@@ -12,26 +12,52 @@ import { Button } from '@/components/ui/Button'
 import { Orb } from '@/components/ui/Orb'
 import { Switch } from '@/components/ui/Switch'
 import { PageHeading } from '@/components/layout/PageHeading'
-import { useReclamosDemo } from '@/features/reclamos/demo/context'
+import { useAuth } from '@/features/auth/context'
+import { useReclamos } from '@/features/datos/context'
+import { EstadoConsulta } from '@/features/interno/EstadoConsulta'
 import {
-  CONSUMIDORES,
-  USUARIOS_INTERNOS,
-  type UsuarioInterno,
-} from '@/features/supervision/escenario'
+  mensajeApi,
+  useApiInterna,
+  useConsulta,
+} from '@/features/interno/useApiInterna'
 import { UsuarioDialog } from '@/features/supervision/UsuarioDialog'
+import type { UsuarioApi } from '@/services/contratos'
 import { cn } from '@/lib/cn'
 
-/** Administrar usuarios internos: perfiles, altas y acceso activo. */
+/**
+ * Gestión de usuarios (requisito del enunciado): altas, edición de perfil y
+ * acceso activo de las cuentas internas, contra `GET/POST/PATCH /usuarios`.
+ */
 export function UsuariosPage() {
-  const { reclamos } = useReclamosDemo()
-  const [usuarios, setUsuarios] = useState(USUARIOS_INTERNOS)
-  const [formulario, setFormulario] = useState<'nuevo' | UsuarioInterno | null>(
+  const { reclamos } = useReclamos()
+  const { usuario: sesion } = useAuth()
+  const solicitar = useApiInterna()
+  const consultar = useCallback(
+    (signal: AbortSignal) => solicitar<UsuarioApi[]>('/usuarios', { signal }),
+    [solicitar],
+  )
+  const cuentas = useConsulta(consultar)
+  const [formulario, setFormulario] = useState<'nuevo' | UsuarioApi | null>(
     null,
   )
   const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(
     null,
   )
-  const supervisores = usuarios.filter((u) => u.perfil === 'supervisor').length
+  const [cambiando, setCambiando] = useState<number | null>(null)
+
+  if (!cuentas.datos)
+    return <EstadoConsulta error={cuentas.error} recargar={cuentas.recargar} />
+
+  const todos = cuentas.datos
+  const usuarios = todos
+    .filter((u) => u.rol !== 'cliente')
+    .sort(
+      (a, b) =>
+        Number(a.rol === 'funcionario') - Number(b.rol === 'funcionario') ||
+        a.nombre.localeCompare(b.nombre, 'es-CL'),
+    )
+  const CONSUMIDORES = todos.length - usuarios.length
+  const supervisores = usuarios.filter((u) => u.rol !== 'funcionario').length
   const funcionarios = usuarios.length - supervisores
   const activos = usuarios.filter((u) => u.activo).length
   const editando = typeof formulario === 'object' ? formulario : null
@@ -45,36 +71,39 @@ export function UsuariosPage() {
     }
   }
 
-  function alternar(usuario: UsuarioInterno) {
-    if (usuario.activo && casosActivos.has(usuario.id)) {
+  async function alternar(usuario: UsuarioApi) {
+    if (usuario.activo && casosActivos.has(String(usuario.id))) {
       setAviso({
         texto: `Reasigne los reclamos activos de ${usuario.nombre} antes de desactivar la cuenta.`,
         error: true,
       })
       return
     }
-    setUsuarios((prev) =>
-      prev.map((u) => (u.id === usuario.id ? { ...u, activo: !u.activo } : u)),
-    )
-    setAviso({
-      texto: `Estado actualizado para ${usuario.nombre}.`,
-    })
+    setCambiando(usuario.id)
+    try {
+      await solicitar(`/usuarios/${usuario.id}`, {
+        metodo: 'PATCH',
+        cuerpo: { activo: !usuario.activo },
+      })
+      setAviso({
+        texto: `${usuario.nombre} quedó ${usuario.activo ? 'sin acceso' : 'con acceso activo'}.`,
+      })
+      cuentas.recargar()
+    } catch (error) {
+      setAviso({ texto: mensajeApi(error), error: true })
+    } finally {
+      setCambiando(null)
+    }
   }
 
-  function guardar(
-    datos: Pick<UsuarioInterno, 'nombre' | 'correo' | 'perfil'>,
-  ) {
-    if (editando) {
-      setUsuarios((prev) =>
-        prev.map((u) => (u.id === editando.id ? { ...u, ...datos } : u)),
-      )
-      setAviso({ texto: `Se guardaron los datos de ${datos.nombre}.` })
-    } else {
-      const usuario = { ...datos, id: crypto.randomUUID(), activo: true }
-      setUsuarios((prev) => [...prev, usuario])
-      setAviso({ texto: `${datos.nombre} se agregó al listado de usuarios.` })
-    }
+  function guardado(cuenta: UsuarioApi) {
+    setAviso({
+      texto: editando
+        ? `Se guardaron los datos de ${cuenta.nombre}.`
+        : `${cuenta.nombre} ya puede ingresar al sistema.`,
+    })
     setFormulario(null)
+    cuentas.recargar()
   }
 
   return (
@@ -118,9 +147,7 @@ export function UsuariosPage() {
             <Orb size={5.5}>
               <span>
                 <span className="block text-title">{supervisores}</span>
-                <span className="text-caption text-ink-muted">
-                  {supervisores === 1 ? 'Supervisora' : 'Supervisores'}
-                </span>
+                <span className="text-caption text-ink-muted">Supervisión</span>
               </span>
             </Orb>
             <Orb size={7}>
@@ -169,21 +196,24 @@ export function UsuariosPage() {
                 <span
                   className={cn(
                     'pill',
-                    usuario.perfil === 'supervisor'
+                    usuario.rol !== 'funcionario'
                       ? 'pill-filled'
                       : usuario.activo
                         ? 'pill-neutral'
                         : 'pill-muted',
                   )}
                 >
-                  {usuario.perfil === 'supervisor'
-                    ? 'Supervisión'
-                    : `Funcionario · ${casosActivos.get(usuario.id) ?? 0} casos activos`}
+                  {usuario.rol === 'funcionario'
+                    ? `Funcionario · ${casosActivos.get(String(usuario.id)) ?? 0} casos activos`
+                    : 'Supervisión'}
                 </span>
                 <span className="mt-1 flex items-center gap-2">
                   <Switch
                     checked={usuario.activo}
-                    onChange={() => alternar(usuario)}
+                    disabled={
+                      cambiando !== null || String(usuario.id) === sesion?.id
+                    }
+                    onChange={() => void alternar(usuario)}
                     label={`Acceso de ${usuario.nombre}`}
                   />
                   <span className="text-caption text-ink-muted">
@@ -211,7 +241,7 @@ export function UsuariosPage() {
                 </span>
                 <span className="font-medium">Agregar persona</span>
                 <span className="text-caption text-ink-muted">
-                  Supervisor o funcionario
+                  Funcionario o supervisor
                 </span>
               </button>
             </li>
@@ -223,11 +253,14 @@ export function UsuariosPage() {
         <UsuarioDialog
           onClose={() => setFormulario(null)}
           usuario={editando}
-          tieneCasos={editando !== null && casosActivos.has(editando.id)}
-          correos={usuarios
+          tieneCasos={
+            editando !== null && casosActivos.has(String(editando.id))
+          }
+          esPropia={editando !== null && String(editando.id) === sesion?.id}
+          correos={todos
             .filter((u) => u.id !== editando?.id)
-            .map((u) => u.correo)}
-          onSave={guardar}
+            .map((u) => u.correo.toLowerCase())}
+          onSaved={guardado}
         />
       )}
     </div>

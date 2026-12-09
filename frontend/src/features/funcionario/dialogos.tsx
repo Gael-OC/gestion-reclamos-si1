@@ -6,7 +6,7 @@ import { Dialog } from '@/components/ui/Dialog'
 import { Switch } from '@/components/ui/Switch'
 import { TextField } from '@/components/ui/TextField'
 import { fechaLarga, hoy, sumarDias } from '@/lib/fechas'
-import { RESULTADOS, type Resultado } from './escenario'
+import { RESULTADOS, type Resultado } from './pasos'
 
 type Envio = { enviando: boolean; error: string }
 type Base = { onClose: () => void; folio: string; envio?: Envio }
